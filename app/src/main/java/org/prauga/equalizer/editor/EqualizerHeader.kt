@@ -6,9 +6,9 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotSwitch
 import com.prauga.pvot.designsystem.components.button.PvotButton
 import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotSpacing
@@ -60,10 +61,11 @@ internal fun EqualizerHeader(
                     ),
                 onClick = { onEvent(EqualizerEvent.TogglePreview) },
                 style = PvotButtonStyle.Text,
+                modifier = Modifier.offset(x = -PvotSpacing.M),
             )
         }
         val powerLabel = stringResource(R.string.cd_power)
-        Switch(
+        PvotSwitch(
             checked = state.engine.enabled,
             onCheckedChange = { onEvent(EqualizerEvent.SetPower(it)) },
             modifier = Modifier.semantics { contentDescription = powerLabel },

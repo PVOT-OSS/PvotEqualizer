@@ -6,11 +6,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.prauga.pvot.designsystem.components.button.PvotButton
+import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.R
@@ -31,7 +32,7 @@ fun UndoBar(
     Surface(
         modifier = modifier,
         shape = PvotShapes.Card,
-        color = colors.surfaceVariant,
+        color = colors.surfaceContainerHighest,
         contentColor = colors.onSurface,
     ) {
         Row(
@@ -44,13 +45,11 @@ fun UndoBar(
                 color = colors.onSurface,
             )
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onUndo) {
-                Text(
-                    text = stringResource(R.string.action_undo),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.primary,
-                )
-            }
+            PvotButton(
+                text = stringResource(R.string.action_undo),
+                onClick = onUndo,
+                style = PvotButtonStyle.Text,
+            )
         }
     }
 }

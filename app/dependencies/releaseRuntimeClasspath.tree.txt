@@ -713,7 +713,8 @@
 |    |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.0.21 -> 2.4.21 (c)
 |    +--- org.jetbrains.kotlin:kotlin-stdlib:2.4.21 (*)
 |    +--- androidx.compose.ui:ui-tooling-preview -> 1.11.0 (*)
-|    \--- androidx.core:core-ktx:1.17.0 (*)
+|    +--- androidx.core:core-ktx:1.17.0 (*)
+|    \--- androidx.window:window:1.5.0 (*)
 +--- com.prauga.pvot:core-ui -> project ':PvotLib:core-ui'
 |    +--- androidx.compose:compose-bom:2026.02.01 (*)
 |    +--- androidx.compose.ui:ui -> 1.11.0 (*)

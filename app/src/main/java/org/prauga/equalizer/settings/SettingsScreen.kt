@@ -4,15 +4,11 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,12 +23,13 @@ import com.prauga.pvot.coreui.PvotSectionHeader
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotScreen
-import com.prauga.pvot.designsystem.components.PvotScreenDefaults
+import com.prauga.pvot.designsystem.components.PvotSwitch
 import com.prauga.pvot.designsystem.motion.pvotReveal
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.BuildConfig
 import org.prauga.equalizer.R
 import org.prauga.equalizer.audio.EngineStatus
+import org.prauga.equalizer.common.screenPadding
 
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
@@ -52,12 +49,7 @@ private fun SettingsContent(
 ) {
     PvotScreen(
         modifier = modifier,
-        contentPadding =
-            PvotScreenDefaults.contentPadding(
-                top =
-                    PvotScreenDefaults.TopPadding +
-                        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            ),
+        contentPadding = screenPadding(),
     ) {
         item {
             Text(
@@ -76,14 +68,14 @@ private fun SettingsContent(
             onCheckedChange = { onEvent(SettingsEvent.SetAdvancedMode(it)) },
             reveal = REVEAL_BANDS,
         )
-        switchSection(
-            headerRes = R.string.settings_section_appearance,
-            titleRes = R.string.settings_glass_title,
-            subtitleRes = R.string.settings_glass_subtitle,
-            checked = state.settings.liquidGlass,
-            onCheckedChange = { onEvent(SettingsEvent.SetLiquidGlass(it)) },
-            reveal = REVEAL_APPEARANCE,
-        )
+        item { Header(R.string.settings_section_appearance, reveal = REVEAL_APPEARANCE) }
+        item {
+            GlassCard(
+                intensity = state.settings.glassIntensity,
+                onIntensityChange = { onEvent(SettingsEvent.SetGlassIntensity(it)) },
+                modifier = Modifier.fillMaxWidth().pvotReveal(REVEAL_APPEARANCE + 1),
+            )
+        }
         item { Header(R.string.settings_section_about, reveal = REVEAL_ABOUT) }
         item {
             PvotCard(modifier = Modifier.fillMaxWidth().pvotReveal(REVEAL_ABOUT + 1)) {
@@ -211,7 +203,7 @@ private fun SwitchCard(
                     modifier = Modifier.padding(top = PvotSpacing.XS),
                 )
             }
-            Switch(checked = checked, onCheckedChange = null)
+            PvotSwitch(checked = checked, onCheckedChange = null)
         }
     }
 }

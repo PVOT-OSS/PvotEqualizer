@@ -6,13 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,12 +24,12 @@ import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.coreui.PvotSectionHeader
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotScreen
-import com.prauga.pvot.designsystem.components.PvotScreenDefaults
 import com.prauga.pvot.designsystem.motion.pvotReveal
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.R
 import org.prauga.equalizer.common.EqDimens
 import org.prauga.equalizer.common.formatDb
+import org.prauga.equalizer.common.screenPadding
 import org.prauga.equalizer.core.model.Preset
 import org.prauga.equalizer.curve.BuiltInCurve
 
@@ -47,12 +44,7 @@ internal fun PresetList(
 ) {
     PvotScreen(
         modifier = modifier.fillMaxSize(),
-        contentPadding =
-            PvotScreenDefaults.contentPadding(
-                top =
-                    PvotScreenDefaults.TopPadding +
-                        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            ),
+        contentPadding = screenPadding(),
     ) {
         item {
             Text(

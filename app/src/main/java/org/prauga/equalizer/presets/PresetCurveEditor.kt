@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +20,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.prauga.pvot.designsystem.components.button.PvotButton
+import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.R
 import org.prauga.equalizer.common.EqCurve
@@ -103,12 +104,16 @@ private fun EditorHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = { onEvent(PresetsEvent.Editor.Cancel) }) {
-            Text(stringResource(R.string.presets_action_cancel))
-        }
-        TextButton(onClick = { onEvent(PresetsEvent.Editor.Save) }) {
-            Text(stringResource(R.string.presets_action_save))
-        }
+        PvotButton(
+            text = stringResource(R.string.presets_action_cancel),
+            onClick = { onEvent(PresetsEvent.Editor.Cancel) },
+            style = PvotButtonStyle.Text,
+        )
+        PvotButton(
+            text = stringResource(R.string.presets_action_save),
+            onClick = { onEvent(PresetsEvent.Editor.Save) },
+            style = PvotButtonStyle.Text,
+        )
     }
 }
 

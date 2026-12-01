@@ -24,7 +24,7 @@ constructor(private val settings: SettingsRepository, equalizer: EqController) :
         when (event) {
             is SettingsEvent.SetGlobalMode -> settings.setGlobalMode(event.enabled)
             is SettingsEvent.SetAdvancedMode -> settings.setAdvancedMode(event.enabled)
-            is SettingsEvent.SetLiquidGlass -> settings.setLiquidGlass(event.enabled)
+            is SettingsEvent.SetGlassIntensity -> settings.setGlassIntensity(event.intensity)
         }
     }
 }
