@@ -129,8 +129,11 @@
     <string name="settings_advanced_title">Advanced mode</string>
     <string name="settings_advanced_subtitle">Six bands by default, six to ten when advanced mode is on.</string>
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_glass_title">Liquid glass</string>
-    <string name="settings_glass_subtitle">Bends and refracts what is behind the navigation bar. Off gives a lighter frosted look.</string>
+    <string name="settings_glass_title">Glass</string>
+    <string name="settings_glass_subtitle">How the navigation bar shows what scrolls behind it: solid, a light frost, or full glass.</string>
+    <string name="settings_glass_solid">Solid</string>
+    <string name="settings_glass_frosted">Frosted</string>
+    <string name="settings_glass_glass">Glass</string>
     <string name="settings_section_about">About</string>
     <string name="settings_version_title">Version</string>
 

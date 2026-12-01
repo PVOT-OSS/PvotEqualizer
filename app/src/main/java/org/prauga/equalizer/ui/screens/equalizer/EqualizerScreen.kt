@@ -9,7 +9,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,14 +23,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,12 +51,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotBottomSheet
 import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.components.button.PvotButton
-import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.components.PvotScreen
 import com.prauga.pvot.designsystem.components.PvotScreenDefaults
 import com.prauga.pvot.designsystem.components.PvotSheetItem
+import com.prauga.pvot.designsystem.components.PvotSwitch
+import com.prauga.pvot.designsystem.components.button.PvotButton
+import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.motion.pvotReveal
+import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.util.Locale
 import kotlin.math.exp
@@ -70,9 +67,9 @@ import kotlinx.coroutines.delay
 import org.prauga.equalizer.AppPreferences
 import org.prauga.equalizer.R
 import org.prauga.equalizer.audio.EngineStatus
+import org.prauga.equalizer.core.dsp.ProfileResponse
 import org.prauga.equalizer.core.model.EqMode
 import org.prauga.equalizer.core.model.EqProfile
-import org.prauga.equalizer.core.dsp.ProfileResponse
 import org.prauga.equalizer.ui.components.BUILT_IN_CURVES
 import org.prauga.equalizer.ui.components.EqCurve
 import org.prauga.equalizer.ui.components.EqSlider
@@ -223,7 +220,7 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
                     )
                 }
                 val powerLabel = stringResource(R.string.cd_power)
-                Switch(
+                PvotSwitch(
                     checked = status.enabled,
                     onCheckedChange = viewModel::setEnabled,
                     modifier = Modifier.semantics { contentDescription = powerLabel }
@@ -290,17 +287,11 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(Modifier.weight(1f))
-                        TextButton(
-                            onClick = {
-                                viewModel.setPreamp(profile.preampDb - clippingDb)
-                            }
-                        ) {
-                            Text(
-                                text = stringResource(R.string.eq_auto_preamp),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        PvotButton(
+                            text = stringResource(R.string.eq_auto_preamp),
+                            onClick = { viewModel.setPreamp(profile.preampDb - clippingDb) },
+                            style = PvotButtonStyle.Text
+                        )
                     }
                 }
             }
@@ -319,11 +310,7 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
                 modifier = Modifier
                     .fillMaxWidth()
                     .pvotReveal(3),
-                shape = CardShape,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-                )
+                shape = CardShape
             ) {
                 Column(
                     modifier = Modifier
@@ -347,16 +334,12 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
                             ),
                             onClick = { valueTarget = ValueTarget(null) }
                         )
-                        TextButton(
+                        PvotButton(
+                            text = stringResource(R.string.eq_reset),
                             onClick = { viewModel.setPreamp(0.0) },
-                            modifier = Modifier.padding(start = PvotSpacing.XS)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.eq_reset),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                            modifier = Modifier.padding(start = PvotSpacing.XS),
+                            style = PvotButtonStyle.Text
+                        )
                     }
                     EqSlider(
                         value = profile.preampDb.toFloat(),
@@ -380,14 +363,7 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
                 modifier = Modifier
                     .fillMaxWidth()
                     .pvotReveal(4),
-                shape = CardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                )
+                shape = CardShape
             ) {
                 Column(
                     modifier = Modifier
@@ -512,7 +488,7 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
 }
 
 /** Whole decibels, for axis labels: -12, 0, +12. */
-private val CardShape = RoundedCornerShape(12.dp)
+private val CardShape = PvotShapes.Card
 
 /** Either the preamp (no band) or one band's gain, for the exact-entry dialog. */
 private data class ValueTarget(val bandId: Int?)
@@ -531,7 +507,7 @@ private fun PresetDropdown(name: String?, onClick: () -> Unit, modifier: Modifie
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
-        color = colors.onSurface.copy(alpha = 0.06f),
+        color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface
     ) {
         Row(

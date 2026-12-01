@@ -3,6 +3,7 @@ package org.prauga.equalizer
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
@@ -19,20 +20,27 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    /** Liquid glass at full strength when on, the lighter frosted look when off. */
-    var liquidGlass by mutableStateOf(
-        prefs.getBoolean(KEY_LIQUID_GLASS, PvotGlassDefaults.defaultIntensity() > 0f)
+    /**
+     * How much glass, one of the three Pvot stops: Solid, Frosted or Glass. Read through
+     * `ProvidePvotGlassIntensity`, which also holds it to what the device can draw. An older
+     * on/off setting carries over: on is Glass, off is Frosted.
+     */
+    var glassIntensity by mutableFloatStateOf(
+        when {
+            prefs.contains(KEY_GLASS_INTENSITY) ->
+                prefs.getFloat(KEY_GLASS_INTENSITY, PvotGlassDefaults.defaultIntensity())
+            prefs.contains(KEY_LIQUID_GLASS) ->
+                if (prefs.getBoolean(KEY_LIQUID_GLASS, true)) PvotGlassDefaults.GlassIntensity
+                else PvotGlassDefaults.FrostedIntensity
+            else -> PvotGlassDefaults.defaultIntensity()
+        }
     )
         private set
 
-    fun updateLiquidGlass(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_LIQUID_GLASS, enabled) }
-        liquidGlass = enabled
+    fun updateGlassIntensity(value: Float) {
+        prefs.edit { putFloat(KEY_GLASS_INTENSITY, value) }
+        glassIntensity = value
     }
-
-    /** The value for [com.prauga.pvot.designsystem.effects.LocalPvotGlassIntensity]. */
-    val glassIntensity: Float
-        get() = if (liquidGlass) 1f else 0f
 
     /** Whether the editor offers up to ten bands instead of six. */
     var advancedMode by mutableStateOf(prefs.getBoolean(KEY_ADVANCED_MODE, false))
@@ -67,6 +75,7 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
     private companion object {
         const val PREFS_NAME = "equalizer_preferences"
         const val KEY_LIQUID_GLASS = "liquid_glass"
+        const val KEY_GLASS_INTENSITY = "glass_intensity"
         const val KEY_ADVANCED_MODE = "advanced_mode"
         const val KEY_GLOBAL_MODE = "global_mode"
         const val KEY_INTRO_SEEN = "intro_seen"
