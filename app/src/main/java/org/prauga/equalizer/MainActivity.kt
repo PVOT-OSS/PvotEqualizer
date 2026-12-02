@@ -1,8 +1,7 @@
 package org.prauga.equalizer
 
 import android.os.Bundle
-import androidx.compose.runtime.CompositionLocalProvider
-import com.prauga.pvot.designsystem.effects.LocalPvotGlassIntensity
+import com.prauga.pvot.designsystem.effects.ProvidePvotGlassIntensity
 import com.prauga.pvot.designsystem.platform.PvotBaseActivity
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,10 +27,9 @@ class MainActivity : PvotBaseActivity() {
             equalizer.setEnabled(true)
         }
         setPvotContent {
-            CompositionLocalProvider(
-                LocalPvotGlassIntensity provides preferences.glassIntensity
-            ) {
-                PvotAppTheme {
+            PvotAppTheme {
+                // The preference, held to the device: solid under battery saver.
+                ProvidePvotGlassIntensity(preferences.glassIntensity) {
                     AppShell(preferences)
                 }
             }

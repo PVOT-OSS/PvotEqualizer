@@ -118,7 +118,7 @@ fun EqSlider(
         val trackRadius = CornerRadius(trackHeight / 2f)
 
         drawRoundRect(
-            color = colors.onSurface.copy(alpha = 0.14f),
+            color = colors.surfaceContainerHighest,
             topLeft = Offset(inset, centerY - trackHeight / 2f),
             size = Size(usable, trackHeight),
             cornerRadius = trackRadius

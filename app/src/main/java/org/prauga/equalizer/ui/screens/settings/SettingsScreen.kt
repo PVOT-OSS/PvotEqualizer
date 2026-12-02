@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,8 +22,12 @@ import com.prauga.pvot.coreui.PvotSectionHeader
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotScreen
 import com.prauga.pvot.designsystem.components.PvotScreenDefaults
+import com.prauga.pvot.designsystem.components.PvotSwitch
+import com.prauga.pvot.designsystem.components.slider.PvotSlider
+import com.prauga.pvot.designsystem.effects.PvotGlassDefaults
 import com.prauga.pvot.designsystem.motion.pvotReveal
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import kotlin.math.roundToInt
 import org.prauga.equalizer.AppPreferences
 import org.prauga.equalizer.BuildConfig
 import org.prauga.equalizer.R
@@ -113,11 +116,9 @@ fun SettingsScreen(preferences: AppPreferences, modifier: Modifier = Modifier) {
             )
         }
         item {
-            SwitchCard(
-                title = stringResource(R.string.settings_glass_title),
-                subtitle = stringResource(R.string.settings_glass_subtitle),
-                checked = preferences.liquidGlass,
-                onCheckedChange = preferences::updateLiquidGlass,
+            GlassCard(
+                intensity = preferences.glassIntensity,
+                onIntensityChange = preferences::updateGlassIntensity,
                 modifier = Modifier
                     .fillMaxWidth()
                     .pvotReveal(7)
@@ -169,6 +170,67 @@ private fun engineSubtitle(status: EngineStatus): String = when {
     )
 }
 
+/** The glass stops, in order: Solid, Frosted, Glass. */
+private val GlassStops = listOf(
+    PvotGlassDefaults.SolidIntensity,
+    PvotGlassDefaults.FrostedIntensity,
+    PvotGlassDefaults.GlassIntensity
+)
+
+/** The stop at or below [intensity], so an in-between value lands on a stop. */
+private fun glassStop(intensity: Float): Int =
+    GlassStops.indexOfLast { it <= intensity + 0.001f }.coerceAtLeast(0)
+
+@Composable
+private fun GlassCard(
+    intensity: Float,
+    onIntensityChange: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val stop = glassStop(intensity.coerceAtMost(PvotGlassDefaults.maxIntensity()))
+    PvotCard(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxWidth().padding(PvotSpacing.L)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_glass_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_glass_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = PvotSpacing.XS)
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        when (stop) {
+                            0 -> R.string.settings_glass_solid
+                            1 -> R.string.settings_glass_frosted
+                            else -> R.string.settings_glass_glass
+                        }
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = PvotSpacing.M)
+                )
+            }
+            if (PvotGlassDefaults.maxIntensity() > 0f) {
+                // Three stops, snapping.
+                PvotSlider(
+                    value = stop.toFloat(),
+                    onValueChange = { onIntensityChange(GlassStops[it.roundToInt()]) },
+                    valueRange = 0f..(GlassStops.size - 1).toFloat(),
+                    steps = GlassStops.size - 2,
+                    modifier = Modifier.padding(top = PvotSpacing.S)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SwitchCard(
     title: String,
@@ -198,7 +260,7 @@ private fun SwitchCard(
                     modifier = Modifier.padding(top = PvotSpacing.XS)
                 )
             }
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+            PvotSwitch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
 }

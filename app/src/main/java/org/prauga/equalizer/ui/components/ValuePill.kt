@@ -29,14 +29,14 @@ fun ValuePill(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)
         modifier = modifier
             .clip(PvotShapes.Small)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .background(colors.primary.copy(alpha = 0.14f), PvotShapes.Small)
+            .background(colors.primaryContainer, PvotShapes.Small)
             .padding(horizontal = PvotSpacing.M, vertical = PvotSpacing.XS + 2.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = colors.primary,
+            color = colors.onPrimaryContainer,
             maxLines = 1
         )
     }
