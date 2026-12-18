@@ -22,7 +22,6 @@ enum class BandType {
  * One band of a parametric equalizer.
  *
  * @param id Stable identity for the UI and for animation between edits; not part of the sound
- * @param type The filter shape
  * @param frequencyHz Centre frequency, or the corner frequency for a shelf or a cut
  * @param q Sharpness. Larger is narrower for a [BandType.PEAK], steeper for a cut or a shelf
  * @param gainDb Boost or cut in decibels; ignored by [BandType.LOW_CUT] and [BandType.HIGH_CUT]
@@ -45,30 +44,14 @@ data class ParametricBand(
  * onto `DynamicsProcessing` bands, so what is drawn and what is heard cannot drift apart.
  *
  * @param preampDb Headroom applied to every band, in decibels
- * @param bands The bands, in the order the user added them
- * @param version Schema version, so stored profiles can be migrated
+ * @param bands The bands, ascending in frequency
  */
 data class EqProfile(
     val preampDb: Double = 0.0,
     val bands: List<ParametricBand> = emptyList(),
-    val version: Int = CURRENT_VERSION,
 ) {
 
     companion object {
-        /** Schema version written with every stored profile. */
-        const val CURRENT_VERSION: Int = 1
-
-        /** Bands the editor starts a new preset with. */
-        const val DEFAULT_BANDS: Int = 6
-
-        /**
-         * Bands one profile may hold. Advanced mode tops out here; simple mode stops at
-         * [EqMode.SIMPLE].bandLimit.
-         */
-        val MAX_BANDS: Int = EqMode.ADVANCED.bandLimit
-
-        const val MIN_FREQUENCY_HZ: Double = 20.0
-        const val MAX_FREQUENCY_HZ: Double = 20_000.0
         const val MIN_Q: Double = 0.3
         const val MAX_Q: Double = 10.0
         const val MIN_GAIN_DB: Double = -12.0

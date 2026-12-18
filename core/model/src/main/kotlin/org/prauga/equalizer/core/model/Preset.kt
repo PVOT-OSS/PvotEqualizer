@@ -1,6 +1,7 @@
 package org.prauga.equalizer.core.model
 
 import java.util.UUID
+import kotlin.math.abs
 
 /**
  * A saved curve: a name, a preamp, and the gain of each frequency the user set.
@@ -32,15 +33,21 @@ data class Preset(
             }
 
     /** The gain this preset wants for [frequencyHz], taking the nearest saved frequency. */
-    fun gainFor(frequencyHz: Double): Double {
-        val exact = gains[frequencyHz]
-        if (exact != null) return exact
-        val nearest = gains.minByOrNull { kotlin.math.abs(it.key - frequencyHz) } ?: return 0.0
-        val closeEnough = nearest.key / frequencyHz in 0.8..1.25
-        return if (closeEnough) nearest.value else 0.0
-    }
+    fun gainFor(frequencyHz: Double): Double =
+        gains[frequencyHz]
+            ?: gains
+                .minByOrNull { abs(it.key - frequencyHz) }
+                ?.takeIf { it.key / frequencyHz in MIN_NEAR_RATIO..MAX_NEAR_RATIO }
+                ?.value
+            ?: 0.0
 
     companion object {
+        /** The longest name a preset keeps; longer names are cut, not refused. */
+        const val MAX_NAME_LENGTH: Int = 40
+
+        private const val MIN_NEAR_RATIO = 0.8
+        private const val MAX_NEAR_RATIO = 1.25
+
         fun from(name: String, profile: EqProfile, mode: EqMode): Preset =
             Preset(
                 id = UUID.randomUUID().toString(),

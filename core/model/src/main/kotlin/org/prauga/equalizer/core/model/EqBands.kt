@@ -12,7 +12,8 @@ import kotlin.math.sqrt
  */
 object EqBands {
 
-    /** Every frequency the equalizer can use, in Hz, ascending. */
+    /** Every frequency the equalizer can use, in Hz, ascending: the ISO octave centres. */
+    @Suppress("MagicNumber")
     val ALL: List<Double> =
         listOf(
             31.5,
@@ -28,10 +29,10 @@ object EqBands {
         )
 
     /**
-     * Six bands spaced evenly in octaves from 31.5 Hz to 16 kHz. Simple mode is a coarser grid than
-     * advanced mode, not a handful of holes punched in it: uneven spacing is what made the graph
-     * look like it had clusters.
+     * Six bands spaced evenly in octaves from 31.5 Hz to 16 kHz: a coarser grid than advanced
+     * mode's, not a subset of it, because unevenly spaced bands bunch up on the log axis.
      */
+    @Suppress("MagicNumber")
     val SIMPLE: List<Double> = listOf(31.5, 110.0, 380.0, 1_320.0, 4_600.0, 16_000.0)
 
     /** The frequencies [mode] offers. */
@@ -63,7 +64,6 @@ object EqBands {
         return (f / (upper - lower)).coerceIn(EqProfile.MIN_Q, EqProfile.MAX_Q)
     }
 
-    /** A flat profile for [mode]. */
     fun profile(mode: EqMode, preampDb: Double = 0.0): EqProfile {
         val frequencies = frequencies(mode)
         return EqProfile(
