@@ -42,5 +42,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.timber)
+    testImplementation(libs.org.json)
     androidTestImplementation(libs.androidx.junit)
 }
