@@ -73,6 +73,7 @@
     <string name="value_entry_band">%1$s gain</string>
     <string name="eq_clipping">Clipping %1$s dB</string>
     <string name="eq_auto_preamp">Auto</string>
+    <string name="action_enter_value">Enter an exact value</string>
     <string name="presets_title">Presets</string>
     <string name="presets_save">Save preset</string>
     <string name="presets_section_builtin">Built in</string>

@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import org.prauga.equalizer.R
 
 /**
  * A number in a small tinted box.
@@ -25,20 +28,31 @@ import com.prauga.pvot.designsystem.theme.PvotSpacing
 @Composable
 fun ValuePill(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
-    Box(
-        modifier =
+    val clickLabel = stringResource(R.string.action_enter_value)
+    val touchable =
+        if (onClick == null) {
             modifier
+        } else {
+            modifier
+                .minimumInteractiveComponentSize()
                 .clip(PvotShapes.Small)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .background(colors.primary.copy(alpha = 0.14f), PvotShapes.Small)
-                .padding(horizontal = PvotSpacing.M, vertical = PvotSpacing.XS + 2.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.primary,
-            maxLines = 1,
-        )
+                .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+        }
+    Box(modifier = touchable, contentAlignment = Alignment.Center) {
+        Box(
+            modifier =
+                Modifier.background(colors.primary.copy(alpha = FILL_ALPHA), PvotShapes.Small)
+                    .padding(horizontal = PvotSpacing.M, vertical = PvotSpacing.XS),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.primary,
+                maxLines = 1,
+            )
+        }
     }
 }
+
+private const val FILL_ALPHA = 0.14f
