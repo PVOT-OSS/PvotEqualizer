@@ -1,9 +1,13 @@
-package org.prauga.equalizer.core.dsp
+package org.prauga.equalizer.audio
 
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.prauga.equalizer.core.dsp.DEFAULT_SAMPLE_RATE_HZ
+import org.prauga.equalizer.core.dsp.DpBandFit
+import org.prauga.equalizer.core.dsp.DpFit
+import org.prauga.equalizer.core.dsp.ProfileResponse
 import org.prauga.equalizer.core.model.BandType
 import org.prauga.equalizer.core.model.EqProfile
 import org.prauga.equalizer.core.model.ParametricBand
@@ -15,7 +19,7 @@ import org.prauga.equalizer.core.model.ParametricBand
  */
 class DspOnDeviceTest {
 
-    private val sampleRate = 48_000.0
+    private val sampleRate = DEFAULT_SAMPLE_RATE_HZ
 
     private fun musical() =
         EqProfile(
@@ -78,7 +82,6 @@ class DspOnDeviceTest {
         repeat(100) { DpBandFit.fit(profile, sampleRate) }
         val perFitMs = (System.nanoTime() - start) / 100.0 / 1_000_000.0
 
-        println("device fit: %.3f ms per fit".format(perFitMs))
         // One 120 Hz frame is 8.3 ms; a refit has to leave room for drawing.
         assertTrue("fit took $perFitMs ms", perFitMs < 3.0)
     }
