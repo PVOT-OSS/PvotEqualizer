@@ -122,7 +122,10 @@ class EqService : Service() {
         val text =
             when {
                 status.failure != null ->
-                    getString(R.string.engine_notification_failed, status.failure)
+                    getString(
+                        R.string.engine_notification_failed,
+                        getString(status.failure.messageRes),
+                    )
                 status.bypassed -> getString(R.string.engine_notification_bypassed)
                 status.global && status.sessions > 0 ->
                     getString(R.string.engine_notification_global)

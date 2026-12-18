@@ -143,7 +143,7 @@ private fun engineValue(status: EngineStatus): String =
 @Composable
 private fun engineSubtitle(status: EngineStatus): String =
     when {
-        status.failure != null -> status.failure.orEmpty()
+        status.failure != null -> stringResource(status.failure.messageRes)
         !status.enabled -> stringResource(R.string.settings_engine_subtitle_off)
         else ->
             pluralStringResource(

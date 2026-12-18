@@ -575,7 +575,8 @@ private fun PresetDropdown(name: String?, onClick: () -> Unit, modifier: Modifie
 @Composable
 private fun statusText(status: EngineStatus, musicPlaying: Boolean): String =
     when {
-        status.failure != null -> stringResource(R.string.eq_power_failed, status.failure.orEmpty())
+        status.failure != null ->
+            stringResource(R.string.eq_power_failed, stringResource(status.failure.messageRes))
         !status.enabled -> stringResource(R.string.eq_power_off)
         status.bypassed -> stringResource(R.string.eq_power_bypassed)
         status.global && status.sessions > 0 -> stringResource(R.string.eq_power_global)
