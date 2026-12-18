@@ -39,84 +39,91 @@ object Biquad {
      * out-of-range value from the UI degrades instead of producing NaN coefficients.
      */
     fun of(band: ParametricBand, sampleRateHz: Double): BiquadCoefficients {
-        val fs = sampleRateHz.coerceAtLeast(8_000.0)
-        val f0 = band.frequencyHz.coerceIn(1.0, fs * 0.49)
-        val q = band.q.coerceAtLeast(0.05)
+        val fs = sampleRateHz.coerceAtLeast(MIN_SAMPLE_RATE_HZ)
+        val f0 = band.frequencyHz.coerceIn(1.0, fs * NYQUIST_MARGIN)
         val w0 = 2.0 * PI * f0 / fs
-        val cosW = cos(w0)
-        val sinW = sin(w0)
-        // alpha for a bell, a cut, and (with the shelf slope S = 1) a shelf.
-        val alpha = sinW / (2.0 * q)
-        val amp = 10.0.pow(band.gainDb / 40.0)
-
+        val design =
+            Design(
+                cosW = cos(w0),
+                sinW = sin(w0),
+                // alpha for a bell or a cut; shelves use their own, with slope S = 1.
+                alpha = sin(w0) / (2.0 * band.q.coerceAtLeast(MIN_Q)),
+                amp = 10.0.pow(band.gainDb / AMPLITUDE_DB_DIVISOR),
+            )
         return when (band.type) {
-            BandType.PEAK -> {
-                val a0 = 1.0 + alpha / amp
-                BiquadCoefficients(
-                    b0 = (1.0 + alpha * amp) / a0,
-                    b1 = (-2.0 * cosW) / a0,
-                    b2 = (1.0 - alpha * amp) / a0,
-                    a1 = (-2.0 * cosW) / a0,
-                    a2 = (1.0 - alpha / amp) / a0,
-                )
-            }
+            BandType.PEAK -> design.peak()
+            BandType.LOW_SHELF -> design.lowShelf()
+            BandType.HIGH_SHELF -> design.highShelf()
+            // The cookbook names cuts by what they pass: a low cut is its high-pass.
+            BandType.LOW_CUT -> design.highPass()
+            BandType.HIGH_CUT -> design.lowPass()
+        }
+    }
 
-            BandType.LOW_SHELF -> {
-                val shelfAlpha = sinW / 2.0 * sqrt(2.0)
-                val rootA = sqrt(amp)
-                val a0 = (amp + 1.0) + (amp - 1.0) * cosW + 2.0 * rootA * shelfAlpha
-                BiquadCoefficients(
-                    b0 = amp * ((amp + 1.0) - (amp - 1.0) * cosW + 2.0 * rootA * shelfAlpha) / a0,
-                    b1 = 2.0 * amp * ((amp - 1.0) - (amp + 1.0) * cosW) / a0,
-                    b2 = amp * ((amp + 1.0) - (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
-                    a1 = -2.0 * ((amp - 1.0) + (amp + 1.0) * cosW) / a0,
-                    a2 = ((amp + 1.0) + (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
-                )
-            }
+    private class Design(val cosW: Double, val sinW: Double, val alpha: Double, val amp: Double) {
+        private val shelfAlpha = sinW / 2.0 * sqrt(2.0)
+        private val rootA = sqrt(amp)
 
-            BandType.HIGH_SHELF -> {
-                val shelfAlpha = sinW / 2.0 * sqrt(2.0)
-                val rootA = sqrt(amp)
-                val a0 = (amp + 1.0) - (amp - 1.0) * cosW + 2.0 * rootA * shelfAlpha
-                BiquadCoefficients(
-                    b0 = amp * ((amp + 1.0) + (amp - 1.0) * cosW + 2.0 * rootA * shelfAlpha) / a0,
-                    b1 = -2.0 * amp * ((amp - 1.0) + (amp + 1.0) * cosW) / a0,
-                    b2 = amp * ((amp + 1.0) + (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
-                    a1 = 2.0 * ((amp - 1.0) - (amp + 1.0) * cosW) / a0,
-                    a2 = ((amp + 1.0) - (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
-                )
-            }
+        fun peak(): BiquadCoefficients {
+            val a0 = 1.0 + alpha / amp
+            return BiquadCoefficients(
+                b0 = (1.0 + alpha * amp) / a0,
+                b1 = (-2.0 * cosW) / a0,
+                b2 = (1.0 - alpha * amp) / a0,
+                a1 = (-2.0 * cosW) / a0,
+                a2 = (1.0 - alpha / amp) / a0,
+            )
+        }
 
-            // A high-pass, per the cookbook's naming rather than the band's.
-            BandType.LOW_CUT -> {
-                val a0 = 1.0 + alpha
-                BiquadCoefficients(
-                    b0 = (1.0 + cosW) / 2.0 / a0,
-                    b1 = -(1.0 + cosW) / a0,
-                    b2 = (1.0 + cosW) / 2.0 / a0,
-                    a1 = (-2.0 * cosW) / a0,
-                    a2 = (1.0 - alpha) / a0,
-                )
-            }
+        fun lowShelf(): BiquadCoefficients {
+            val a0 = (amp + 1.0) + (amp - 1.0) * cosW + 2.0 * rootA * shelfAlpha
+            return BiquadCoefficients(
+                b0 = amp * ((amp + 1.0) - (amp - 1.0) * cosW + 2.0 * rootA * shelfAlpha) / a0,
+                b1 = 2.0 * amp * ((amp - 1.0) - (amp + 1.0) * cosW) / a0,
+                b2 = amp * ((amp + 1.0) - (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
+                a1 = -2.0 * ((amp - 1.0) + (amp + 1.0) * cosW) / a0,
+                a2 = ((amp + 1.0) + (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
+            )
+        }
 
-            // A low-pass.
-            BandType.HIGH_CUT -> {
-                val a0 = 1.0 + alpha
-                BiquadCoefficients(
-                    b0 = (1.0 - cosW) / 2.0 / a0,
-                    b1 = (1.0 - cosW) / a0,
-                    b2 = (1.0 - cosW) / 2.0 / a0,
-                    a1 = (-2.0 * cosW) / a0,
-                    a2 = (1.0 - alpha) / a0,
-                )
-            }
+        fun highShelf(): BiquadCoefficients {
+            val a0 = (amp + 1.0) - (amp - 1.0) * cosW + 2.0 * rootA * shelfAlpha
+            return BiquadCoefficients(
+                b0 = amp * ((amp + 1.0) + (amp - 1.0) * cosW + 2.0 * rootA * shelfAlpha) / a0,
+                b1 = -2.0 * amp * ((amp - 1.0) + (amp + 1.0) * cosW) / a0,
+                b2 = amp * ((amp + 1.0) + (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
+                a1 = 2.0 * ((amp - 1.0) - (amp + 1.0) * cosW) / a0,
+                a2 = ((amp + 1.0) - (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
+            )
+        }
+
+        fun highPass(): BiquadCoefficients {
+            val a0 = 1.0 + alpha
+            return BiquadCoefficients(
+                b0 = (1.0 + cosW) / 2.0 / a0,
+                b1 = -(1.0 + cosW) / a0,
+                b2 = (1.0 + cosW) / 2.0 / a0,
+                a1 = (-2.0 * cosW) / a0,
+                a2 = (1.0 - alpha) / a0,
+            )
+        }
+
+        fun lowPass(): BiquadCoefficients {
+            val a0 = 1.0 + alpha
+            return BiquadCoefficients(
+                b0 = (1.0 - cosW) / 2.0 / a0,
+                b1 = (1.0 - cosW) / a0,
+                b2 = (1.0 - cosW) / 2.0 / a0,
+                a1 = (-2.0 * cosW) / a0,
+                a2 = (1.0 - alpha) / a0,
+            )
         }
     }
 
     /** The magnitude response of [coefficients] at [frequencyHz], in decibels. */
     fun dbAt(coefficients: BiquadCoefficients, frequencyHz: Double, sampleRateHz: Double): Double {
-        val fs = sampleRateHz.coerceAtLeast(8_000.0)
-        val w = 2.0 * PI * frequencyHz.coerceIn(0.0, fs * 0.5) / fs
+        val fs = sampleRateHz.coerceAtLeast(MIN_SAMPLE_RATE_HZ)
+        val w = 2.0 * PI * frequencyHz.coerceIn(0.0, fs / 2.0) / fs
         return dbAtRotation(coefficients, cos(w), sin(w))
     }
 
@@ -143,6 +150,12 @@ object Biquad {
         val denominator =
             sqrt(denominatorReal * denominatorReal + denominatorImaginary * denominatorImaginary)
         if (denominator == 0.0) return 0.0
-        return 20.0 * log10(numerator / denominator)
+        return DB_PER_DECADE * log10(numerator / denominator)
     }
 }
+
+private const val MIN_SAMPLE_RATE_HZ = 8_000.0
+private const val NYQUIST_MARGIN = 0.49
+private const val MIN_Q = 0.05
+private const val AMPLITUDE_DB_DIVISOR = 40.0
+private const val DB_PER_DECADE = 20.0

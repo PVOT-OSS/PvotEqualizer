@@ -1,6 +1,7 @@
 package org.prauga.equalizer.core.dsp
 
 import java.util.PriorityQueue
+import java.util.SortedSet
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.min
@@ -19,8 +20,7 @@ data class DpBand(val cutoffHz: Double, val gainDb: Double)
 /**
  * A profile squeezed into [DpBand]s, ready for the engine's pre-EQ stage.
  *
- * [dbAt] reproduces the engine's staircase, so the same object can be used to check the fit and,
- * later, to draw what the engine will actually do.
+ * [dbAt] reproduces the engine's staircase, so the same object can be used to check the fit.
  */
 data class DpFit(val bands: List<DpBand>) {
 
@@ -51,14 +51,14 @@ data class DpFit(val bands: List<DpBand>) {
  * and how well it is approximated is decided by where the cutoffs go.
  *
  * A uniform grid is not good enough. A bell at Q 8 is only about a ninth of an octave wide, so a
- * fixed 1/13-octave grid averages the tip away; that was measured at 3.2 dB low. Instead cutoffs
- * are placed greedily: start from the range edges plus an exact cutoff at every band centre, then
- * repeatedly bisect whichever span fits its single gain worst. Sharp features earn the resolution,
- * flat stretches keep one band.
+ * fixed 1/13-octave grid averages the tip away, about 3 dB low. Instead cutoffs are placed
+ * greedily: start from the range edges plus an exact cutoff at every band centre, then repeatedly
+ * bisect whichever span fits its single gain worst. Sharp features earn the resolution, flat
+ * stretches keep one band.
  *
  * Bisecting rather than splitting at the worst *point* is deliberate: on a steady slope the worst
  * point is always a span's edge, so point-splitting shaves one step off the end at a time and the
- * error barely moves. It measured worse than the uniform grid it replaced before it was changed.
+ * error barely moves.
  *
  * The public API clamps the pre-EQ band count at [MAX_BAND_COUNT]; asking for more throws.
  */
@@ -85,7 +85,6 @@ object DpBandFit {
     /**
      * Fits [profile] onto at most [bandCount] engine bands.
      *
-     * @param profile The profile to approximate
      * @param sampleRateHz Sample rate the response is designed at
      * @param bandCount Bands to use, clamped to `2..`[MAX_BAND_COUNT]
      */
@@ -114,7 +113,7 @@ object DpBandFit {
     fun cutoffs(
         profile: EqProfile,
         bandCount: Int = DEFAULT_BAND_COUNT,
-        sampleRateHz: Double = 48_000.0,
+        sampleRateHz: Double = DEFAULT_SAMPLE_RATE_HZ,
     ): List<Double> {
         val grid = Grid(profile, sampleRateHz)
         return grid.placeCutoffs(bandCount.coerceIn(2, MAX_BAND_COUNT)).map(grid::frequencyAt)
@@ -134,7 +133,7 @@ object DpBandFit {
      */
     private class Grid(profile: EqProfile, sampleRateHz: Double) {
 
-        private val top = min(HIGHEST_HZ, sampleRateHz * 0.49)
+        private val top = min(HIGHEST_HZ, sampleRateHz * NYQUIST_MARGIN)
 
         private val frequencies: DoubleArray
 
@@ -192,46 +191,56 @@ object DpBandFit {
          */
         fun placeCutoffs(count: Int): List<Int> {
             val selected = sortedSetOf(0, GRID_SIZE - 1)
-            for (anchor in anchors) {
-                if (anchor > 0 && anchor < GRID_SIZE - 1) selected.add(anchor)
-            }
+            anchors.filterTo(selected) { it > 0 && it < GRID_SIZE - 1 }
+            bisectWorst(selected, count)
+            padToCount(selected, count)
+            return selected.toList()
+        }
 
+        private fun bisectWorst(selected: SortedSet<Int>, count: Int) {
             val queue = PriorityQueue(compareByDescending<Span> { it.deviation })
             val initial = selected.toIntArray()
             for (index in initial.indices) {
                 val start = if (index == 0) -1 else initial[index - 1]
                 span(start, initial[index])?.let(queue::add)
             }
-
             while (selected.size < count) {
                 val worst = queue.poll() ?: break
-                // A span already flat to within nothing has no use for another band; its slots are
-                // better spent elsewhere, so drop it rather than stopping.
-                if (worst.deviation <= 0.0) continue
-                selected.add(worst.splitAt)
-                span(worst.start, worst.splitAt)?.let(queue::add)
-                span(worst.splitAt, worst.end)?.let(queue::add)
-            }
-
-            // The engine's band count is fixed when the effect is created, so a fit has to return
-            // exactly the count it was asked for. When the curve has no error left to chase, keep
-            // halving the widest span: its gains are already equal, so nothing changes audibly.
-            while (selected.size < count) {
-                val ordered = selected.toIntArray()
-                var widestStart = -1
-                var widest = 0
-                for (index in ordered.indices) {
-                    val start = if (index == 0) -1 else ordered[index - 1]
-                    val width = ordered[index] - start
-                    if (width > widest) {
-                        widest = width
-                        widestStart = start
-                    }
+                // A span already flat has no use for another band; its slot is better spent
+                // elsewhere, so drop it rather than stopping.
+                if (worst.deviation > 0.0) {
+                    selected.add(worst.splitAt)
+                    span(worst.start, worst.splitAt)?.let(queue::add)
+                    span(worst.splitAt, worst.end)?.let(queue::add)
                 }
-                if (widest < 2) break
+            }
+        }
+
+        /**
+         * The engine's band count is fixed when the effect is created, so a fit has to return
+         * exactly the count it was asked for. With no error left to chase, keep halving the widest
+         * span: its gains are already equal, so nothing changes audibly.
+         */
+        private fun padToCount(selected: SortedSet<Int>, count: Int) {
+            while (selected.size < count) {
+                val (widestStart, widest) = widestSpan(selected.toIntArray())
+                if (widest < 2) return
                 selected.add(widestStart + widest / 2)
             }
-            return selected.toList()
+        }
+
+        private fun widestSpan(ordered: IntArray): Pair<Int, Int> {
+            var widestStart = -1
+            var widest = 0
+            for (index in ordered.indices) {
+                val start = if (index == 0) -1 else ordered[index - 1]
+                val width = ordered[index] - start
+                if (width > widest) {
+                    widest = width
+                    widestStart = start
+                }
+            }
+            return widestStart to widest
         }
 
         /**
@@ -255,3 +264,5 @@ object DpBandFit {
         }
     }
 }
+
+private const val NYQUIST_MARGIN = 0.49
