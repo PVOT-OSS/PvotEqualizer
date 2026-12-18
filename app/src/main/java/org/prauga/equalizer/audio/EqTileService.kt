@@ -7,7 +7,6 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +18,7 @@ import kotlinx.coroutines.launch
 import org.prauga.equalizer.MainActivity
 import org.prauga.equalizer.R
 import org.prauga.equalizer.data.EqStateStore
+import timber.log.Timber
 
 @AndroidEntryPoint
 class EqTileService : TileService() {
@@ -67,7 +67,7 @@ class EqTileService : TileService() {
             ) {
                 throw error
             }
-            Log.i(TAG, "tile could not start the engine, opening the app", error)
+            Timber.i(error, "tile could not start the engine, opening the app")
             openApp()
         }
     }
@@ -100,5 +100,3 @@ class EqTileService : TileService() {
         }
     }
 }
-
-private const val TAG = "EqTile"

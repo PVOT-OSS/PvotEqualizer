@@ -1,7 +1,6 @@
 package org.prauga.equalizer.audio
 
 import android.media.audiofx.DynamicsProcessing
-import android.util.Log
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +13,7 @@ import org.prauga.equalizer.core.dsp.DpBand
 import org.prauga.equalizer.core.dsp.DpBandFit
 import org.prauga.equalizer.core.dsp.DpFit
 import org.prauga.equalizer.core.model.EqProfile
+import timber.log.Timber
 
 /**
  * The real engine: one `DynamicsProcessing` per audio session, using the pre-EQ stage for the curve
@@ -87,7 +87,7 @@ class DynamicsProcessingEngine(private val sampleRateHz: Double = SAMPLE_RATE_HZ
         }
         // Re-attach to the sessions already playing instead of waiting for a broadcast that will
         // never come: the player announced its session once, at the start.
-        Log.i(TAG, "enable: known sessions=${known.keys}")
+        Timber.i("enable: known sessions=${known.keys}")
         for (sessionId in known.keys.toList()) {
             if (!createInstance(sessionId, reportFailure = false)) {
                 known.remove(sessionId)
@@ -113,7 +113,7 @@ class DynamicsProcessingEngine(private val sampleRateHz: Double = SAMPLE_RATE_HZ
         scope.launch {
             if (sessionId <= 0) return@launch
             known[sessionId] = packageName ?: known[sessionId]
-            Log.i(TAG, "attach session=$sessionId package=$packageName enabled=$isEnabled")
+            Timber.i("attach session=$sessionId enabled=$isEnabled")
             if (packageName != null) packages[sessionId] = packageName
             if (!isEnabled || isGlobal || instances.containsKey(sessionId)) {
                 publish()
@@ -125,7 +125,7 @@ class DynamicsProcessingEngine(private val sampleRateHz: Double = SAMPLE_RATE_HZ
 
     override fun detach(sessionId: Int) {
         scope.launch {
-            Log.i(TAG, "detach session=$sessionId")
+            Timber.i("detach session=$sessionId")
             known.remove(sessionId)
             instances.remove(sessionId)?.let { effect ->
                 runCatching { effect.setEnabled(false) }
@@ -157,7 +157,7 @@ class DynamicsProcessingEngine(private val sampleRateHz: Double = SAMPLE_RATE_HZ
             val bands = fitNow().bands
             effect.setPreEqAllChannelsTo(eqFor(bands))
             if (bandCount > CLAMPED_BANDS && clampsBands(effect, bands)) {
-                Log.i(TAG, "effect HAL clamps pre-EQ to $CLAMPED_BANDS bands; refitting")
+                Timber.i("effect HAL clamps pre-EQ to $CLAMPED_BANDS bands; refitting")
                 runCatching { effect.release() }
                 useClampedBandCount()
                 return instances.containsKey(sessionId)
@@ -166,12 +166,12 @@ class DynamicsProcessingEngine(private val sampleRateHz: Double = SAMPLE_RATE_HZ
             instances[sessionId] = effect
             failure = null
             attached = true
-            Log.i(TAG, "created effect for session=$sessionId")
+            Timber.i("created effect for session=$sessionId")
         } catch (error: Throwable) {
             // Some devices reject the effect on some routes, and a remembered session may have
             // finished since we saw it. Say so instead of crashing or pretending it works.
             if (reportFailure) failure = describe(error)
-            Log.i(TAG, "could not create effect for session=$sessionId: ${describe(error)}")
+            Timber.i("could not create effect for session=$sessionId: ${describe(error)}")
             runCatching { effect?.release() }
         }
         publish()
@@ -273,7 +273,6 @@ class DynamicsProcessingEngine(private val sampleRateHz: Double = SAMPLE_RATE_HZ
         "${error.javaClass.simpleName}: ${error.message ?: "no detail"}"
 }
 
-private const val TAG = "EqEngine"
 private const val PRIORITY = 0
 private const val OUTPUT_MIX_SESSION = 0
 private const val CHANNELS = 2

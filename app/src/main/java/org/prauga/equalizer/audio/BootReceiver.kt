@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -15,6 +14,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import org.prauga.equalizer.R
 import org.prauga.equalizer.data.EqStateStore
+import timber.log.Timber
 
 /**
  * After a restart, offers to turn the equalizer back on if it was on.
@@ -37,7 +37,7 @@ class BootReceiver : BroadcastReceiver() {
                     Manifest.permission.POST_NOTIFICATIONS,
                 ) != PackageManager.PERMISSION_GRANTED
         ) {
-            Log.i(TAG, "equalizer was on before restart; no notification permission to offer it")
+            Timber.i("equalizer was on before restart; no notification permission to offer it")
             return
         }
         EqService.createChannel(context)
@@ -60,10 +60,9 @@ class BootReceiver : BroadcastReceiver() {
         try {
             NotificationManagerCompat.from(context).notify(BOOT_NOTIFICATION_ID, notification)
         } catch (error: SecurityException) {
-            Log.i(TAG, "notification permission revoked before posting", error)
+            Timber.i(error, "notification permission revoked before posting")
         }
     }
 }
 
-private const val TAG = "EqBoot"
 private const val BOOT_NOTIFICATION_ID = 2

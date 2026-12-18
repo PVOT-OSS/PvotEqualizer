@@ -1,6 +1,5 @@
 package org.prauga.equalizer.ui.screens.equalizer
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +25,7 @@ import org.prauga.equalizer.core.model.Preset
 import org.prauga.equalizer.data.AutoEqImport
 import org.prauga.equalizer.data.EqStateStore
 import org.prauga.equalizer.data.PresetJson
+import timber.log.Timber
 
 /**
  * The editor's state: the curve, the selected band, the engine's status and the saved presets.
@@ -92,7 +92,7 @@ constructor(
                 preview.stop()
             } else {
                 runCatching { preview.start() }
-                    .onFailure { Log.w(TAG, "preview could not start", it) }
+                    .onFailure { Timber.w(it, "preview could not start") }
             }
         }
     }
@@ -341,5 +341,3 @@ constructor(
         private const val SAVE_DEBOUNCE_MS = 400L
     }
 }
-
-private const val TAG = "EqViewModel"
