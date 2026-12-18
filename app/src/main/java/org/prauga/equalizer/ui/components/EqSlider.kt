@@ -57,8 +57,10 @@ fun EqSlider(
     val haptics = LocalHapticFeedback.current
     var pressed by remember { mutableStateOf(false) }
 
-    // The gesture handlers outlive a single composition, so read the live value through a state.
+    // The gesture handlers outlive a single composition, so they read the live value and callback
+    // through state: a stale callback would keep editing the band selected when they started.
     val liveValue by rememberUpdatedState(value)
+    val changeValue by rememberUpdatedState(onValueChange)
 
     val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
     fun fractionOf(target: Float): Float = ((target - valueRange.start) / span).coerceIn(0f, 1f)
@@ -70,7 +72,7 @@ fun EqSlider(
         if (wasPositive != isPositive) {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
-        onValueChange(clamped)
+        changeValue(clamped)
     }
 
     Canvas(
