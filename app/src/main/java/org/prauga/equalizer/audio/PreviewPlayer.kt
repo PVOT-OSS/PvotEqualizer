@@ -20,9 +20,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * Generating and starting the track takes a few milliseconds; call [start] off the main thread.
  */
 @Singleton
-class PreviewPlayer @Inject constructor(
+class PreviewPlayer
+@Inject
+constructor(
     @ApplicationContext context: Context,
-    private val engine: AudioEngine
+    private val engine: AudioEngine,
 ) {
 
     private val packageName: String = context.packageName
@@ -35,23 +37,24 @@ class PreviewPlayer @Inject constructor(
     fun start() {
         if (track != null) return
         val samples = pinkNoise(SAMPLE_RATE * LOOP_SECONDS * CHANNELS)
-        val created = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(SAMPLE_RATE)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-                    .build()
-            )
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .setBufferSizeInBytes(samples.size * Short.SIZE_BYTES)
-            .build()
+        val created =
+            AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(SAMPLE_RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                        .build()
+                )
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(samples.size * Short.SIZE_BYTES)
+                .build()
         created.write(samples, 0, samples.size)
         created.setLoopPoints(0, samples.size / CHANNELS, -1)
         engine.attach(created.audioSessionId, packageName)

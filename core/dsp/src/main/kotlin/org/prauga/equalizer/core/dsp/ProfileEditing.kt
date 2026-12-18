@@ -11,7 +11,7 @@ import org.prauga.equalizer.core.model.EqProfile
 fun EqProfile.withTargetGain(
     bandId: Int,
     targetDb: Double,
-    sampleRateHz: Double = 48_000.0
+    sampleRateHz: Double = 48_000.0,
 ): EqProfile {
     val band = bands.firstOrNull { it.id == bandId } ?: return this
     val heard = ProfileResponse(this, sampleRateHz).dbAt(band.frequencyHz)

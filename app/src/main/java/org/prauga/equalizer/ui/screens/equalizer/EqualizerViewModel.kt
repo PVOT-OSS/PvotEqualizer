@@ -17,15 +17,15 @@ import org.prauga.equalizer.AppPreferences
 import org.prauga.equalizer.audio.EngineStatus
 import org.prauga.equalizer.audio.EqController
 import org.prauga.equalizer.audio.PreviewPlayer
-import org.prauga.equalizer.data.AutoEqImport
-import org.prauga.equalizer.data.EqStateStore
-import org.prauga.equalizer.data.PresetJson
+import org.prauga.equalizer.core.dsp.DpBandFit
+import org.prauga.equalizer.core.dsp.withTargetGain
 import org.prauga.equalizer.core.model.EqBands
 import org.prauga.equalizer.core.model.EqMode
 import org.prauga.equalizer.core.model.EqProfile
 import org.prauga.equalizer.core.model.Preset
-import org.prauga.equalizer.core.dsp.DpBandFit
-import org.prauga.equalizer.core.dsp.withTargetGain
+import org.prauga.equalizer.data.AutoEqImport
+import org.prauga.equalizer.data.EqStateStore
+import org.prauga.equalizer.data.PresetJson
 
 /**
  * The editor's state: the curve, the selected band, the engine's status and the saved presets.
@@ -35,11 +35,13 @@ import org.prauga.equalizer.core.dsp.withTargetGain
  * why applying a preset on the presets tab immediately updates the curve on the other.
  */
 @HiltViewModel
-class EqualizerViewModel @Inject constructor(
+class EqualizerViewModel
+@Inject
+constructor(
     private val store: EqStateStore,
     private val preferences: AppPreferences,
     private val equalizer: EqController,
-    private val preview: PreviewPlayer
+    private val preview: PreviewPlayer,
 ) : ViewModel() {
 
     val previewPlaying: StateFlow<Boolean> = preview.playing
@@ -141,15 +143,17 @@ class EqualizerViewModel @Inject constructor(
         _activePresetName.value = null
         update { current ->
             current.copy(
-                bands = current.bands.map { band ->
-                    if (band.id == id) {
-                        band.copy(
-                            gainDb = gainDb.coerceIn(EqProfile.MIN_GAIN_DB, EqProfile.MAX_GAIN_DB)
-                        )
-                    } else {
-                        band
+                bands =
+                    current.bands.map { band ->
+                        if (band.id == id) {
+                            band.copy(
+                                gainDb =
+                                    gainDb.coerceIn(EqProfile.MIN_GAIN_DB, EqProfile.MAX_GAIN_DB)
+                            )
+                        } else {
+                            band
+                        }
                     }
-                }
             )
         }
     }
@@ -157,9 +161,7 @@ class EqualizerViewModel @Inject constructor(
     fun setPreamp(preampDb: Double) {
         _activePresetName.value = null
         update {
-            it.copy(
-                preampDb = preampDb.coerceIn(EqProfile.MIN_PREAMP_DB, EqProfile.MAX_PREAMP_DB)
-            )
+            it.copy(preampDb = preampDb.coerceIn(EqProfile.MIN_PREAMP_DB, EqProfile.MAX_PREAMP_DB))
         }
     }
 
@@ -175,12 +177,14 @@ class EqualizerViewModel @Inject constructor(
         update { current ->
             current.copy(
                 preampDb = preampDb.coerceIn(EqProfile.MIN_PREAMP_DB, EqProfile.MAX_PREAMP_DB),
-                bands = current.bands.map { band ->
-                    band.copy(
-                        gainDb = gainAt(band.frequencyHz)
-                            .coerceIn(EqProfile.MIN_GAIN_DB, EqProfile.MAX_GAIN_DB)
-                    )
-                }
+                bands =
+                    current.bands.map { band ->
+                        band.copy(
+                            gainDb =
+                                gainAt(band.frequencyHz)
+                                    .coerceIn(EqProfile.MIN_GAIN_DB, EqProfile.MAX_GAIN_DB)
+                        )
+                    },
             )
         }
     }
@@ -224,8 +228,10 @@ class EqualizerViewModel @Inject constructor(
                 } else {
                     existing.copy(
                         preampDb = profile.preampDb,
-                        gains = profile.bands.filter { it.gainDb != 0.0 }
-                            .associate { it.frequencyHz to it.gainDb }
+                        gains =
+                            profile.bands
+                                .filter { it.gainDb != 0.0 }
+                                .associate { it.frequencyHz to it.gainDb },
                     )
                 }
             }
@@ -237,9 +243,10 @@ class EqualizerViewModel @Inject constructor(
      * Returns false when the text is none of those.
      */
     fun importPreset(text: String, name: String = "Imported curve"): Boolean {
-        val preset = PresetJson.decodeFromString(text)
-            ?: AutoEqImport.toPreset(text, mode, uniqueName(name))
-            ?: return false
+        val preset =
+            PresetJson.decodeFromString(text)
+                ?: AutoEqImport.toPreset(text, mode, uniqueName(name))
+                ?: return false
         persist(_presets.value + preset)
         return true
     }
@@ -290,13 +297,14 @@ class EqualizerViewModel @Inject constructor(
     fun saveBuiltInAsPreset(name: String, preampDb: Double, gainAt: (Double) -> Double) {
         val gains = _profile.value.bands.map { it.frequencyHz to gainAt(it.frequencyHz) }
         persist(
-            _presets.value + Preset(
-                id = UUID.randomUUID().toString(),
-                name = name,
-                mode = mode,
-                preampDb = preampDb,
-                gains = gains.filter { it.second != 0.0 }.toMap()
-            )
+            _presets.value +
+                Preset(
+                    id = UUID.randomUUID().toString(),
+                    name = name,
+                    mode = mode,
+                    preampDb = preampDb,
+                    gains = gains.filter { it.second != 0.0 }.toMap(),
+                )
         )
     }
 
@@ -319,7 +327,12 @@ class EqualizerViewModel @Inject constructor(
     }
 
     /** What the last destructive change was, so the UI can name it in the undo bar. */
-    enum class UndoAction { PRESET_DELETED, CURVE_RESET, PRESET_APPLIED, BAND_RESET }
+    enum class UndoAction {
+        PRESET_DELETED,
+        CURVE_RESET,
+        PRESET_APPLIED,
+        BAND_RESET,
+    }
 
     private data class UndoSnapshot(val profile: EqProfile, val presets: List<Preset>)
 

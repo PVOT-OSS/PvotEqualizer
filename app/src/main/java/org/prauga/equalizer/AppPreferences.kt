@@ -20,9 +20,10 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** Liquid glass at full strength when on, the lighter frosted look when off. */
-    var liquidGlass by mutableStateOf(
-        prefs.getBoolean(KEY_LIQUID_GLASS, PvotGlassDefaults.defaultIntensity() > 0f)
-    )
+    var liquidGlass by
+        mutableStateOf(
+            prefs.getBoolean(KEY_LIQUID_GLASS, PvotGlassDefaults.defaultIntensity() > 0f)
+        )
         private set
 
     fun updateLiquidGlass(enabled: Boolean) {

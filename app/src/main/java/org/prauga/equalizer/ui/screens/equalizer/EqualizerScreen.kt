@@ -56,11 +56,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotBottomSheet
 import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.components.button.PvotButton
-import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.components.PvotScreen
 import com.prauga.pvot.designsystem.components.PvotScreenDefaults
 import com.prauga.pvot.designsystem.components.PvotSheetItem
+import com.prauga.pvot.designsystem.components.button.PvotButton
+import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.motion.pvotReveal
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.util.Locale
@@ -70,9 +70,9 @@ import kotlinx.coroutines.delay
 import org.prauga.equalizer.AppPreferences
 import org.prauga.equalizer.R
 import org.prauga.equalizer.audio.EngineStatus
+import org.prauga.equalizer.core.dsp.ProfileResponse
 import org.prauga.equalizer.core.model.EqMode
 import org.prauga.equalizer.core.model.EqProfile
-import org.prauga.equalizer.core.dsp.ProfileResponse
 import org.prauga.equalizer.ui.components.BUILT_IN_CURVES
 import org.prauga.equalizer.ui.components.EqCurve
 import org.prauga.equalizer.ui.components.EqSlider
@@ -89,8 +89,8 @@ private const val STEP_DB = 0.1
  * The equalizer screen: a header with the power switch, the curve, then the controls for the whole
  * curve and for the band currently selected on it.
  *
- * Bands sit at fixed frequencies, so the only thing to adjust is gain — dragged on the graph, nudged
- * with the slider, or stepped a tenth of a decibel at a time.
+ * Bands sit at fixed frequencies, so the only thing to adjust is gain — dragged on the graph,
+ * nudged with the slider, or stepped a tenth of a decibel at a time.
  */
 @Composable
 fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) {
@@ -107,11 +107,13 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
     var presetPickerVisible by remember { mutableStateOf(false) }
 
     val mode = if (preferences.advancedMode) EqMode.ADVANCED else EqMode.SIMPLE
-    val selectedBand = profile.bands.firstOrNull { it.id == selectedBandId } ?: profile.bands.first()
+    val selectedBand =
+        profile.bands.firstOrNull { it.id == selectedBandId } ?: profile.bands.first()
     // What is heard at the selected band's frequency, which is where its handle sits.
-    val heardDb = remember(profile, selectedBand.frequencyHz) {
-        ProfileResponse(profile, 48_000.0).dbAt(selectedBand.frequencyHz)
-    }
+    val heardDb =
+        remember(profile, selectedBand.frequencyHz) {
+            ProfileResponse(profile, 48_000.0).dbAt(selectedBand.frequencyHz)
+        }
 
     val undoAction by viewModel.undoAction.collectAsStateWithLifecycle()
     LaunchedEffect(undoAction) {
@@ -122,20 +124,22 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
     }
 
     // A tall phone gets a taller plot; a short one keeps the controls above the fold.
-    val curveHeight = with(LocalConfiguration.current) {
-        (screenHeightDp * 0.36f).dp.coerceIn(230.dp, 380.dp)
-    }
+    val curveHeight =
+        with(LocalConfiguration.current) {
+            (screenHeightDp * 0.36f).dp.coerceIn(230.dp, 380.dp)
+        }
 
     // The curve already includes the preamp, so its peak above 0 dB is what would clip.
-    val peakDb = remember(profile) {
-        val response = ProfileResponse(profile, 48_000.0)
-        var peak = -60.0
-        for (index in 0..199) {
-            val frequency = 20.0 * exp(ln(1_000.0) * index / 199.0)
-            peak = maxOf(peak, response.dbAt(frequency))
+    val peakDb =
+        remember(profile) {
+            val response = ProfileResponse(profile, 48_000.0)
+            var peak = -60.0
+            for (index in 0..199) {
+                val frequency = 20.0 * exp(ln(1_000.0) * index / 199.0)
+                peak = maxOf(peak, response.dbAt(frequency))
+            }
+            peak
         }
-        peak
-    }
     val clippingDb = peakDb.coerceAtLeast(0.0)
 
     var valueTarget by remember { mutableStateOf<ValueTarget?>(null) }
@@ -151,12 +155,11 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
         notificationsShown = notificationsAllowed(context)
     }
 
-    val notificationPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        // The service runs either way; without the grant its notification is just hidden.
-        notificationsShown = granted && notificationsAllowed(context)
-    }
+    val notificationPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            // The service runs either way; without the grant its notification is just hidden.
+            notificationsShown = granted && notificationsAllowed(context)
+        }
 
     // Something audible may be playing while no app has announced a session. Say that, rather than
     // claiming there is "no audio session yet" while music is plainly coming out of the speaker.
@@ -182,267 +185,268 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-    PvotScreen(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PvotScreenDefaults.contentPadding(
-            top = PvotScreenDefaults.TopPadding +
-                WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        )
-    ) {
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(0),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(PvotSpacing.L)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.eq_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = statusText(status, musicPlaying),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = PvotSpacing.XS)
-                    )
-                    Text(
-                        text = stringResource(R.string.eq_route, stringResource(outputRoute)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    PvotButton(
-                        text = stringResource(
-                            if (previewPlaying) R.string.eq_preview_stop else R.string.eq_preview
-                        ),
-                        onClick = viewModel::togglePreview,
-                        style = PvotButtonStyle.Text
-                    )
-                }
-                val powerLabel = stringResource(R.string.cd_power)
-                Switch(
-                    checked = status.enabled,
-                    onCheckedChange = viewModel::setEnabled,
-                    modifier = Modifier.semantics { contentDescription = powerLabel }
-                )
-            }
-        }
-
-        if (status.enabled && !notificationsShown) {
+        PvotScreen(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+                PvotScreenDefaults.contentPadding(
+                    top =
+                        PvotScreenDefaults.TopPadding +
+                            WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                ),
+        ) {
             item {
-                PvotCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pvotReveal(1)
+                Row(
+                    modifier = Modifier.fillMaxWidth().pvotReveal(0),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(PvotSpacing.L),
                 ) {
-                    Column(modifier = Modifier.padding(PvotSpacing.L)) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.eq_notifications_off),
+                            text = stringResource(R.string.eq_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = statusText(status, musicPlaying),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = PvotSpacing.XS),
+                        )
+                        Text(
+                            text = stringResource(R.string.eq_route, stringResource(outputRoute)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         PvotButton(
-                            text = stringResource(R.string.eq_notifications_open_settings),
-                            onClick = { openNotificationSettings(context) },
-                            style = PvotButtonStyle.Text
+                            text =
+                                stringResource(
+                                    if (previewPlaying) R.string.eq_preview_stop
+                                    else R.string.eq_preview
+                                ),
+                            onClick = viewModel::togglePreview,
+                            style = PvotButtonStyle.Text,
                         )
+                    }
+                    val powerLabel = stringResource(R.string.cd_power)
+                    Switch(
+                        checked = status.enabled,
+                        onCheckedChange = viewModel::setEnabled,
+                        modifier = Modifier.semantics { contentDescription = powerLabel },
+                    )
+                }
+            }
+
+            if (status.enabled && !notificationsShown) {
+                item {
+                    PvotCard(modifier = Modifier.fillMaxWidth().pvotReveal(1)) {
+                        Column(modifier = Modifier.padding(PvotSpacing.L)) {
+                            Text(
+                                text = stringResource(R.string.eq_notifications_off),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            PvotButton(
+                                text = stringResource(R.string.eq_notifications_open_settings),
+                                onClick = { openNotificationSettings(context) },
+                                style = PvotButtonStyle.Text,
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        item {
-            PvotCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(1),
-                shape = CardShape
-            ) {
-                EqCurve(
-                    profile = profile,
-                    selectedBandId = selectedBand.id,
-                    onSelectBand = viewModel::selectBand,
-                    onTargetGain = viewModel::setTargetGain,
-                    onResetBand = viewModel::resetBand,
-                    modifier = Modifier.padding(
-                        horizontal = PvotSpacing.XS,
-                        vertical = PvotSpacing.M
-                    ),
-                    height = curveHeight
-                )
-                if (clippingDb > 0.05) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = PvotSpacing.L)
-                            .padding(bottom = PvotSpacing.M),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(
-                                R.string.eq_clipping,
-                                formatDb(clippingDb)
+            item {
+                PvotCard(
+                    modifier = Modifier.fillMaxWidth().pvotReveal(1),
+                    shape = CardShape,
+                ) {
+                    EqCurve(
+                        profile = profile,
+                        selectedBandId = selectedBand.id,
+                        onSelectBand = viewModel::selectBand,
+                        onTargetGain = viewModel::setTargetGain,
+                        onResetBand = viewModel::resetBand,
+                        modifier =
+                            Modifier.padding(
+                                horizontal = PvotSpacing.XS,
+                                vertical = PvotSpacing.M,
                             ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(Modifier.weight(1f))
-                        TextButton(
-                            onClick = {
-                                viewModel.setPreamp(profile.preampDb - clippingDb)
+                        height = curveHeight,
+                    )
+                    if (clippingDb > 0.05) {
+                        Row(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .padding(horizontal = PvotSpacing.L)
+                                    .padding(bottom = PvotSpacing.M),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.eq_clipping,
+                                        formatDb(clippingDb),
+                                    ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            TextButton(
+                                onClick = {
+                                    viewModel.setPreamp(profile.preampDb - clippingDb)
+                                }
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.eq_auto_preamp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
                             }
-                        ) {
-                            Text(
-                                text = stringResource(R.string.eq_auto_preamp),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
                         }
                     }
                 }
             }
-        }
 
-        item {
-            PresetDropdown(
-                name = activePresetName,
-                onClick = { presetPickerVisible = true },
-                modifier = Modifier.pvotReveal(2)
-            )
-        }
-
-        item {
-            PvotCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(3),
-                shape = CardShape,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+            item {
+                PresetDropdown(
+                    name = activePresetName,
+                    onClick = { presetPickerVisible = true },
+                    modifier = Modifier.pvotReveal(2),
                 )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.M)
+            }
+
+            item {
+                PvotCard(
+                    modifier = Modifier.fillMaxWidth().pvotReveal(3),
+                    shape = CardShape,
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.16f),
+                        ),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.M)
                     ) {
-                        Text(
-                            text = stringResource(R.string.eq_preamp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.weight(1f))
-                        ValuePill(
-                            text = stringResource(
-                                R.string.eq_db_value,
-                                formatDb(profile.preampDb)
-                            ),
-                            onClick = { valueTarget = ValueTarget(null) }
-                        )
-                        TextButton(
-                            onClick = { viewModel.setPreamp(0.0) },
-                            modifier = Modifier.padding(start = PvotSpacing.XS)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = stringResource(R.string.eq_reset),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = stringResource(R.string.eq_preamp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            ValuePill(
+                                text =
+                                    stringResource(
+                                        R.string.eq_db_value,
+                                        formatDb(profile.preampDb),
+                                    ),
+                                onClick = { valueTarget = ValueTarget(null) },
+                            )
+                            TextButton(
+                                onClick = { viewModel.setPreamp(0.0) },
+                                modifier = Modifier.padding(start = PvotSpacing.XS),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.eq_reset),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        EqSlider(
+                            value = profile.preampDb.toFloat(),
+                            onValueChange = { viewModel.setPreamp(it.toDouble()) },
+                            label = stringResource(R.string.value_entry_preamp),
+                            valueText =
+                                stringResource(
+                                    R.string.eq_db_value,
+                                    formatDb(profile.preampDb),
+                                ),
+                            valueRange =
+                                EqProfile.MIN_PREAMP_DB.toFloat()..EqProfile.MAX_PREAMP_DB
+                                        .toFloat(),
+                        )
+                    }
+                }
+            }
+
+            // The selected band's own controls: precise adjustment, and the slider a screen reader
+            // uses
+            // once the curve's accessibility actions have picked a band.
+            item {
+                PvotCard(
+                    modifier = Modifier.fillMaxWidth().pvotReveal(4),
+                    shape = CardShape,
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
+                        ),
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        ),
+                ) {
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.M)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier.size(9.dp)
+                                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            )
+                            Text(
+                                text = formatFrequency(selectedBand.frequencyHz),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier =
+                                    Modifier.padding(start = PvotSpacing.S + 2.dp).weight(1f),
+                            )
+                            ValuePill(
+                                text = stringResource(R.string.eq_db_value, formatDb(heardDb)),
+                                onClick = { valueTarget = ValueTarget(selectedBand.id) },
                             )
                         }
+                        EqSlider(
+                            value = heardDb.toFloat(),
+                            onValueChange = {
+                                viewModel.setTargetGain(selectedBand.id, it.toDouble())
+                            },
+                            label =
+                                stringResource(
+                                    R.string.value_entry_band,
+                                    formatFrequency(selectedBand.frequencyHz),
+                                ),
+                            valueText = stringResource(R.string.eq_db_value, formatDb(heardDb)),
+                            valueRange =
+                                EqProfile.MIN_GAIN_DB.toFloat()..EqProfile.MAX_GAIN_DB.toFloat(),
+                        )
                     }
-                    EqSlider(
-                        value = profile.preampDb.toFloat(),
-                        onValueChange = { viewModel.setPreamp(it.toDouble()) },
-                        label = stringResource(R.string.value_entry_preamp),
-                        valueText = stringResource(
-                            R.string.eq_db_value,
-                            formatDb(profile.preampDb)
-                        ),
-                        valueRange = EqProfile.MIN_PREAMP_DB.toFloat()..
-                            EqProfile.MAX_PREAMP_DB.toFloat()
-                    )
                 }
             }
         }
-
-        // The selected band's own controls: precise adjustment, and the slider a screen reader uses
-        // once the curve's accessibility actions have picked a band.
-        item {
-            PvotCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(4),
-                shape = CardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.M)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                        )
-                        Text(
-                            text = formatFrequency(selectedBand.frequencyHz),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .padding(start = PvotSpacing.S + 2.dp)
-                                .weight(1f)
-                        )
-                        ValuePill(
-                            text = stringResource(R.string.eq_db_value, formatDb(heardDb)),
-                            onClick = { valueTarget = ValueTarget(selectedBand.id) }
-                        )
-                    }
-                    EqSlider(
-                        value = heardDb.toFloat(),
-                        onValueChange = {
-                            viewModel.setTargetGain(selectedBand.id, it.toDouble())
-                        },
-                        label = stringResource(
-                            R.string.value_entry_band,
-                            formatFrequency(selectedBand.frequencyHz)
-                        ),
-                        valueText = stringResource(R.string.eq_db_value, formatDb(heardDb)),
-                        valueRange = EqProfile.MIN_GAIN_DB.toFloat()..
-                            EqProfile.MAX_GAIN_DB.toFloat()
-                    )
-                }
-            }
-        }
-    }
 
         if (undoAction != null) {
             UndoBar(
                 message = stringResource(undoMessage(undoAction ?: return@Box)),
                 onUndo = viewModel::undo,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = PvotSpacing.L)
-                    .padding(bottom = 108.dp)
-                    .fillMaxWidth()
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .padding(horizontal = PvotSpacing.L)
+                        .padding(bottom = 108.dp)
+                        .fillMaxWidth(),
             )
         }
     }
@@ -454,17 +458,22 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
     valueTarget?.let { target ->
         val isPreamp = target.bandId == null
         ValueEntryDialog(
-            title = if (isPreamp) {
-                stringResource(R.string.value_entry_preamp)
-            } else {
-                stringResource(R.string.value_entry_band, formatFrequency(selectedBand.frequencyHz))
-            },
+            title =
+                if (isPreamp) {
+                    stringResource(R.string.value_entry_preamp)
+                } else {
+                    stringResource(
+                        R.string.value_entry_band,
+                        formatFrequency(selectedBand.frequencyHz),
+                    )
+                },
             initial = if (isPreamp) profile.preampDb else heardDb,
-            range = if (isPreamp) {
-                EqProfile.MIN_PREAMP_DB..EqProfile.MAX_PREAMP_DB
-            } else {
-                EqProfile.MIN_GAIN_DB..EqProfile.MAX_GAIN_DB
-            },
+            range =
+                if (isPreamp) {
+                    EqProfile.MIN_PREAMP_DB..EqProfile.MAX_PREAMP_DB
+                } else {
+                    EqProfile.MIN_GAIN_DB..EqProfile.MAX_GAIN_DB
+                },
             onDismiss = { valueTarget = null },
             onConfirm = { value ->
                 if (isPreamp) {
@@ -473,7 +482,7 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
                     target.bandId?.let { viewModel.setTargetGain(it, value) }
                 }
                 valueTarget = null
-            }
+            },
         )
     }
 
@@ -481,7 +490,7 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
         PvotBottomSheet(
             visible = presetPickerVisible,
             onDismissRequest = { presetPickerVisible = false },
-            title = stringResource(R.string.eq_preset)
+            title = stringResource(R.string.eq_preset),
         ) {
             for (curve in BUILT_IN_CURVES) {
                 val name = stringResource(curve.nameRes)
@@ -491,20 +500,21 @@ fun EqualizerScreen(preferences: AppPreferences, modifier: Modifier = Modifier) 
                     onClick = {
                         viewModel.applyBuiltIn(name, curve.preampDb, curve.gainAt)
                         presetPickerVisible = false
-                    }
+                    },
                 )
             }
             for (preset in presets) {
                 PvotSheetItem(
                     title = preset.name,
-                    subtitle = stringResource(
-                        R.string.presets_subtitle,
-                        String.format(Locale.US, "%+.1f", preset.preampDb)
-                    ),
+                    subtitle =
+                        stringResource(
+                            R.string.presets_subtitle,
+                            String.format(Locale.US, "%+.1f", preset.preampDb),
+                        ),
                     onClick = {
                         viewModel.applyPreset(preset)
                         presetPickerVisible = false
-                    }
+                    },
                 )
             }
         }
@@ -517,12 +527,13 @@ private val CardShape = RoundedCornerShape(12.dp)
 /** Either the preamp (no band) or one band's gain, for the exact-entry dialog. */
 private data class ValueTarget(val bandId: Int?)
 
-private fun undoMessage(action: EqualizerViewModel.UndoAction): Int = when (action) {
-    EqualizerViewModel.UndoAction.PRESET_DELETED -> R.string.undo_preset_deleted
-    EqualizerViewModel.UndoAction.CURVE_RESET -> R.string.undo_curve_reset
-    EqualizerViewModel.UndoAction.PRESET_APPLIED -> R.string.undo_preset_applied
-    EqualizerViewModel.UndoAction.BAND_RESET -> R.string.undo_band_reset
-}
+private fun undoMessage(action: EqualizerViewModel.UndoAction): Int =
+    when (action) {
+        EqualizerViewModel.UndoAction.PRESET_DELETED -> R.string.undo_preset_deleted
+        EqualizerViewModel.UndoAction.CURVE_RESET -> R.string.undo_curve_reset
+        EqualizerViewModel.UndoAction.PRESET_APPLIED -> R.string.undo_preset_applied
+        EqualizerViewModel.UndoAction.BAND_RESET -> R.string.undo_band_reset
+    }
 
 @Composable
 private fun PresetDropdown(name: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -532,49 +543,48 @@ private fun PresetDropdown(name: String?, onClick: () -> Unit, modifier: Modifie
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
         color = colors.onSurface.copy(alpha = 0.06f),
-        contentColor = colors.onSurface
+        contentColor = colors.onSurface,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.L),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.L),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_presets),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = colors.onSurfaceVariant
+                tint = colors.onSurfaceVariant,
             )
             Text(
                 text = name ?: stringResource(R.string.eq_preset_custom),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurface,
-                modifier = Modifier
-                    .padding(start = PvotSpacing.M)
-                    .weight(1f)
+                modifier = Modifier.padding(start = PvotSpacing.M).weight(1f),
             )
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_down),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = colors.onSurfaceVariant
+                tint = colors.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun statusText(status: EngineStatus, musicPlaying: Boolean): String = when {
-    status.failure != null -> stringResource(R.string.eq_power_failed, status.failure.orEmpty())
-    !status.enabled -> stringResource(R.string.eq_power_off)
-    status.bypassed -> stringResource(R.string.eq_power_bypassed)
-    status.global && status.sessions > 0 -> stringResource(R.string.eq_power_global)
-    status.attachedPackages.isNotEmpty() ->
-        stringResource(R.string.eq_power_connected, status.attachedPackages.joinToString())
-    musicPlaying -> stringResource(R.string.eq_power_unshared)
-    else -> stringResource(R.string.eq_power_waiting)
-}
+private fun statusText(status: EngineStatus, musicPlaying: Boolean): String =
+    when {
+        status.failure != null -> stringResource(R.string.eq_power_failed, status.failure.orEmpty())
+        !status.enabled -> stringResource(R.string.eq_power_off)
+        status.bypassed -> stringResource(R.string.eq_power_bypassed)
+        status.global && status.sessions > 0 -> stringResource(R.string.eq_power_global)
+        status.attachedPackages.isNotEmpty() ->
+            stringResource(R.string.eq_power_connected, status.attachedPackages.joinToString())
+        musicPlaying -> stringResource(R.string.eq_power_unshared)
+        else -> stringResource(R.string.eq_power_waiting)
+    }
 
 private fun notificationsAllowed(context: Context): Boolean =
     NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -590,5 +600,5 @@ private fun needsNotificationPermission(context: Context): Boolean =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(
             context,
-            Manifest.permission.POST_NOTIFICATIONS
+            Manifest.permission.POST_NOTIFICATIONS,
         ) != PackageManager.PERMISSION_GRANTED

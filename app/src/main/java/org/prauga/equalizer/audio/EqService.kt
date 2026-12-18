@@ -29,13 +29,14 @@ import org.prauga.equalizer.R
 import org.prauga.equalizer.data.EqStateStore
 
 /**
- * Keeps the equalizer alive while the app is in the background, and listens for music apps telling us
- * they have an audio session.
+ * Keeps the equalizer alive while the app is in the background, and listens for music apps telling
+ * us they have an audio session.
  *
  * The session receiver is registered here rather than in the manifest on purpose: on Android 12+
  * starting a foreground service from a background broadcast is restricted, but a receiver that is
- * already registered inside a running service can attach an effect without starting anything. It also
- * means this only works once the user has turned the equalizer on, which is the behaviour we want.
+ * already registered inside a running service can attach an effect without starting anything. It
+ * also means this only works once the user has turned the equalizer on, which is the behaviour we
+ * want.
  */
 @AndroidEntryPoint
 class EqService : Service() {
@@ -86,57 +87,66 @@ class EqService : Service() {
     }
 
     private fun registerSessionReceiver() {
-        val filter = IntentFilter().apply {
-            addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
-            addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
-        }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                val sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0)
-                if (sessionId <= 0) return
-                if (intent.action == AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION) {
-                    engine.attach(
-                        sessionId = sessionId,
-                        packageName = intent.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME)
-                    )
-                } else {
-                    engine.detach(sessionId)
+        val filter =
+            IntentFilter().apply {
+                addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
+                addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
+            }
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    val sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0)
+                    if (sessionId <= 0) return
+                    if (intent.action == AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION) {
+                        engine.attach(
+                            sessionId = sessionId,
+                            packageName = intent.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME),
+                        )
+                    } else {
+                        engine.detach(sessionId)
+                    }
                 }
             }
-        }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         sessionReceiver = receiver
     }
 
     private fun buildNotification(status: EngineStatus): Notification {
-        val openApp = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val text = when {
-            status.failure != null -> getString(R.string.engine_notification_failed, status.failure)
-            status.bypassed -> getString(R.string.engine_notification_bypassed)
-            status.global && status.sessions > 0 -> getString(R.string.engine_notification_global)
-            status.attachedPackages.isEmpty() -> getString(R.string.engine_notification_waiting)
-            else -> getString(
-                R.string.engine_notification_connected,
-                status.attachedPackages.joinToString()
+        val openApp =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-        }
-        val bypass = PendingIntent.getService(
-            this,
-            2,
-            intent(this).setAction(if (status.bypassed) ACTION_RESUME else ACTION_BYPASS),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val turnOff = PendingIntent.getService(
-            this,
-            1,
-            intent(this).setAction(ACTION_TURN_OFF),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val text =
+            when {
+                status.failure != null ->
+                    getString(R.string.engine_notification_failed, status.failure)
+                status.bypassed -> getString(R.string.engine_notification_bypassed)
+                status.global && status.sessions > 0 ->
+                    getString(R.string.engine_notification_global)
+                status.attachedPackages.isEmpty() -> getString(R.string.engine_notification_waiting)
+                else ->
+                    getString(
+                        R.string.engine_notification_connected,
+                        status.attachedPackages.joinToString(),
+                    )
+            }
+        val bypass =
+            PendingIntent.getService(
+                this,
+                2,
+                intent(this).setAction(if (status.bypassed) ACTION_RESUME else ACTION_BYPASS),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val turnOff =
+            PendingIntent.getService(
+                this,
+                1,
+                intent(this).setAction(ACTION_TURN_OFF),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_equalizer)
             .setContentTitle(getString(R.string.engine_notification_title))
@@ -145,9 +155,10 @@ class EqService : Service() {
             .addAction(
                 0,
                 getString(
-                    if (status.bypassed) R.string.engine_action_resume else R.string.engine_action_bypass
+                    if (status.bypassed) R.string.engine_action_resume
+                    else R.string.engine_action_bypass
                 ),
-                bypass
+                bypass,
             )
             .addAction(0, getString(R.string.engine_action_turn_off), turnOff)
             .setOngoing(true)
@@ -159,17 +170,17 @@ class EqService : Service() {
     private fun updateNotification(status: EngineStatus) {
         // Without the notification permission the service still runs; the notification is simply
         // not shown, so there is nothing to report.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
         ) {
             return
         }
         try {
-            NotificationManagerCompat.from(this)
-                .notify(NOTIFICATION_ID, buildNotification(status))
+            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(status))
         } catch (_: SecurityException) {
             // The grant was revoked between the check and the call.
         }
@@ -179,7 +190,9 @@ class EqService : Service() {
         /** Stops the equalizer from the notification, without opening the app. */
         const val ACTION_TURN_OFF = "org.prauga.equalizer.action.TURN_OFF"
 
-        /** Passes audio through untouched until [ACTION_RESUME], without turning the service off. */
+        /**
+         * Passes audio through untouched until [ACTION_RESUME], without turning the service off.
+         */
         const val ACTION_BYPASS = "org.prauga.equalizer.action.BYPASS"
 
         const val ACTION_RESUME = "org.prauga.equalizer.action.RESUME"
@@ -190,15 +203,19 @@ class EqService : Service() {
         const val CHANNEL_ID = "eq_engine"
 
         fun createChannel(context: Context) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                context.getString(R.string.engine_notification_channel),
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = context.getString(R.string.engine_notification_channel_description)
-                setShowBadge(false)
-            }
-            context.getSystemService(NotificationManager::class.java)
+            val channel =
+                NotificationChannel(
+                        CHANNEL_ID,
+                        context.getString(R.string.engine_notification_channel),
+                        NotificationManager.IMPORTANCE_LOW,
+                    )
+                    .apply {
+                        description =
+                            context.getString(R.string.engine_notification_channel_description)
+                        setShowBadge(false)
+                    }
+            context
+                .getSystemService(NotificationManager::class.java)
                 .createNotificationChannel(channel)
         }
 

@@ -16,13 +16,12 @@ import org.prauga.equalizer.core.model.EqProfile
  */
 class ProfileResponse(
     private val profile: EqProfile,
-    private val sampleRateHz: Double
+    private val sampleRateHz: Double,
 ) {
 
     private val preampDb: Double = profile.preampDb
-    private val filters: List<BiquadCoefficients> = profile.bands
-        .filter { it.enabled }
-        .map { Biquad.of(it, sampleRateHz) }
+    private val filters: List<BiquadCoefficients> =
+        profile.bands.filter { it.enabled }.map { Biquad.of(it, sampleRateHz) }
 
     /** The combined response at [frequencyHz], in decibels. */
     fun dbAt(frequencyHz: Double): Double {
@@ -36,9 +35,9 @@ class ProfileResponse(
     /**
      * The response at every frequency in [frequencies], in decibels.
      *
-     * Equivalent to calling [dbAt] in a loop, but the trigonometry is done once per frequency rather
-     * than once per band and frequency. Fitting samples the curve on a thousand points, so this is
-     * the difference between a refit that keeps up with a drag and one that does not.
+     * Equivalent to calling [dbAt] in a loop, but the trigonometry is done once per frequency
+     * rather than once per band and frequency. Fitting samples the curve on a thousand points, so
+     * this is the difference between a refit that keeps up with a drag and one that does not.
      */
     fun curve(frequencies: DoubleArray): DoubleArray {
         val result = DoubleArray(frequencies.size)

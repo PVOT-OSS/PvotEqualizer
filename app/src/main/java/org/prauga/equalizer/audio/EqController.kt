@@ -15,10 +15,12 @@ import org.prauga.equalizer.core.model.EqProfile
  * Callers are UI only; everything here is safe to call from the main thread.
  */
 @Singleton
-class EqController @Inject constructor(
+class EqController
+@Inject
+constructor(
     @ApplicationContext context: Context,
     val engine: AudioEngine,
-    private val preferences: AppPreferences
+    private val preferences: AppPreferences,
 ) {
 
     private val appContext = context.applicationContext

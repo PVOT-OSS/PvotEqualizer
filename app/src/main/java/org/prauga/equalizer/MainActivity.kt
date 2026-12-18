@@ -28,9 +28,7 @@ class MainActivity : PvotBaseActivity() {
             equalizer.setEnabled(true)
         }
         setPvotContent {
-            CompositionLocalProvider(
-                LocalPvotGlassIntensity provides preferences.glassIntensity
-            ) {
+            CompositionLocalProvider(LocalPvotGlassIntensity provides preferences.glassIntensity) {
                 PvotAppTheme {
                     AppShell(preferences)
                 }
@@ -38,4 +36,3 @@ class MainActivity : PvotBaseActivity() {
         }
     }
 }
-

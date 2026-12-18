@@ -28,8 +28,6 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.prauga.pvot.designsystem.components.slider.PvotSliderDefaults
-import kotlin.math.abs
-import kotlin.math.min
 
 /**
  * The gain slider used under the curve.
@@ -53,7 +51,7 @@ fun EqSlider(
     label: String,
     valueText: String,
     modifier: Modifier = Modifier,
-    zeroValue: Float = 0f
+    zeroValue: Float = 0f,
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
@@ -63,8 +61,7 @@ fun EqSlider(
     val liveValue by rememberUpdatedState(value)
 
     val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
-    fun fractionOf(target: Float): Float =
-        ((target - valueRange.start) / span).coerceIn(0f, 1f)
+    fun fractionOf(target: Float): Float = ((target - valueRange.start) / span).coerceIn(0f, 1f)
 
     fun emit(target: Float) {
         val clamped = target.coerceIn(valueRange.start, valueRange.endInclusive)
@@ -77,39 +74,39 @@ fun EqSlider(
     }
 
     Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(PvotSliderDefaults.TouchHeight)
-            .semantics {
-                contentDescription = label
-                stateDescription = valueText
-                progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange, 0)
-                setProgress { target ->
-                    emit(target.coerceIn(valueRange.start, valueRange.endInclusive))
-                    true
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(PvotSliderDefaults.TouchHeight)
+                .semantics {
+                    contentDescription = label
+                    stateDescription = valueText
+                    progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange, 0)
+                    setProgress { target ->
+                        emit(target.coerceIn(valueRange.start, valueRange.endInclusive))
+                        true
+                    }
                 }
-            }
-            .pointerInput(valueRange, zeroValue) {
-                detectTapGestures { offset ->
-                    emit(valueRange.start + (offset.x / size.width).coerceIn(0f, 1f) * span)
+                .pointerInput(valueRange, zeroValue) {
+                    detectTapGestures { offset ->
+                        emit(valueRange.start + (offset.x / size.width).coerceIn(0f, 1f) * span)
+                    }
                 }
-            }
-            .pointerInput(valueRange, zeroValue) {
-                detectHorizontalDragGestures(
-                    onDragStart = { pressed = true },
-                    onDragEnd = { pressed = false },
-                    onDragCancel = { pressed = false }
-                ) { change, _ ->
-                    change.consume()
-                    val fraction = (change.position.x / size.width).coerceIn(0f, 1f)
-                    emit(valueRange.start + fraction * span)
+                .pointerInput(valueRange, zeroValue) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { pressed = true },
+                        onDragEnd = { pressed = false },
+                        onDragCancel = { pressed = false },
+                    ) { change, _ ->
+                        change.consume()
+                        val fraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                        emit(valueRange.start + fraction * span)
+                    }
                 }
-            }
     ) {
         val trackHeight = PvotSliderDefaults.TrackHeight.toPx()
         val baseThumb = PvotSliderDefaults.ThumbSize.toPx() / 2f
-        val thumbRadius = baseThumb *
-            (if (pressed) PvotSliderDefaults.PressedThumbScale else 1f)
+        val thumbRadius = baseThumb * (if (pressed) PvotSliderDefaults.PressedThumbScale else 1f)
         val inset = baseThumb + 4.dp.toPx()
         val usable = (size.width - inset * 2f).coerceAtLeast(1f)
         val centerY = size.height / 2f
@@ -121,7 +118,7 @@ fun EqSlider(
             color = colors.onSurface.copy(alpha = 0.14f),
             topLeft = Offset(inset, centerY - trackHeight / 2f),
             size = Size(usable, trackHeight),
-            cornerRadius = trackRadius
+            cornerRadius = trackRadius,
         )
 
         val fromZero = fractionOf(value) >= fractionOf(zeroValue)
@@ -132,7 +129,7 @@ fun EqSlider(
                 color = colors.primary,
                 topLeft = Offset(fillLeft, centerY - trackHeight / 2f),
                 size = Size(fillRight - fillLeft, trackHeight),
-                cornerRadius = trackRadius
+                cornerRadius = trackRadius,
             )
         }
 
@@ -143,23 +140,23 @@ fun EqSlider(
             start = Offset(zeroX, centerY - tickHalf),
             end = Offset(zeroX, centerY + tickHalf),
             strokeWidth = 1.5.dp.toPx(),
-            cap = StrokeCap.Round
+            cap = StrokeCap.Round,
         )
 
         drawCircle(
             color = colors.primary.copy(alpha = 0.28f),
             radius = thumbRadius + 6.dp.toPx(),
-            center = Offset(thumbX, centerY)
+            center = Offset(thumbX, centerY),
         )
         drawCircle(
             color = colors.onSurface,
             radius = thumbRadius,
-            center = Offset(thumbX, centerY)
+            center = Offset(thumbX, centerY),
         )
         drawCircle(
             color = colors.primary,
             radius = thumbRadius - 1.5.dp.toPx(),
-            center = Offset(thumbX, centerY)
+            center = Offset(thumbX, centerY),
         )
     }
 }

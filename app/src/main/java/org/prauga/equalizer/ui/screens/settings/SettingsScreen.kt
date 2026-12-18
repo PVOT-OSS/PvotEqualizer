@@ -38,39 +38,33 @@ fun SettingsScreen(preferences: AppPreferences, modifier: Modifier = Modifier) {
 
     PvotScreen(
         modifier = modifier,
-        contentPadding = PvotScreenDefaults.contentPadding(
-            top = PvotScreenDefaults.TopPadding +
-                WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        )
+        contentPadding =
+            PvotScreenDefaults.contentPadding(
+                top =
+                    PvotScreenDefaults.TopPadding +
+                        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            ),
     ) {
         item {
             Text(
                 text = stringResource(R.string.tab_settings),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(0)
+                modifier = Modifier.fillMaxWidth().pvotReveal(0),
             )
         }
         item {
             PvotSectionHeader(
                 title = stringResource(R.string.settings_section_engine),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(1)
+                modifier = Modifier.fillMaxWidth().pvotReveal(1),
             )
         }
         item {
-            PvotCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(2)
-            ) {
+            PvotCard(modifier = Modifier.fillMaxWidth().pvotReveal(2)) {
                 SettingsRow(
                     title = stringResource(R.string.settings_engine_title),
                     subtitle = engineSubtitle(status),
-                    value = engineValue(status)
+                    value = engineValue(status),
                 )
             }
         }
@@ -80,17 +74,13 @@ fun SettingsScreen(preferences: AppPreferences, modifier: Modifier = Modifier) {
                 subtitle = stringResource(R.string.settings_global_subtitle),
                 checked = preferences.globalMode,
                 onCheckedChange = viewModel::setGlobalMode,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(3)
+                modifier = Modifier.fillMaxWidth().pvotReveal(3),
             )
         }
         item {
             PvotSectionHeader(
                 title = stringResource(R.string.settings_section_bands),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(4)
+                modifier = Modifier.fillMaxWidth().pvotReveal(4),
             )
         }
         item {
@@ -99,17 +89,13 @@ fun SettingsScreen(preferences: AppPreferences, modifier: Modifier = Modifier) {
                 subtitle = stringResource(R.string.settings_advanced_subtitle),
                 checked = preferences.advancedMode,
                 onCheckedChange = preferences::updateAdvancedMode,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(5)
+                modifier = Modifier.fillMaxWidth().pvotReveal(5),
             )
         }
         item {
             PvotSectionHeader(
                 title = stringResource(R.string.settings_section_appearance),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(6)
+                modifier = Modifier.fillMaxWidth().pvotReveal(6),
             )
         }
         item {
@@ -118,28 +104,20 @@ fun SettingsScreen(preferences: AppPreferences, modifier: Modifier = Modifier) {
                 subtitle = stringResource(R.string.settings_glass_subtitle),
                 checked = preferences.liquidGlass,
                 onCheckedChange = preferences::updateLiquidGlass,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(7)
+                modifier = Modifier.fillMaxWidth().pvotReveal(7),
             )
         }
         item {
             PvotSectionHeader(
                 title = stringResource(R.string.settings_section_about),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(8)
+                modifier = Modifier.fillMaxWidth().pvotReveal(8),
             )
         }
         item {
-            PvotCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pvotReveal(9)
-            ) {
+            PvotCard(modifier = Modifier.fillMaxWidth().pvotReveal(9)) {
                 SettingsRow(
                     title = stringResource(R.string.settings_version_title),
-                    value = BuildConfig.VERSION_NAME
+                    value = BuildConfig.VERSION_NAME,
                 )
             }
         }
@@ -147,27 +125,31 @@ fun SettingsScreen(preferences: AppPreferences, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun engineValue(status: EngineStatus): String = when {
-    status.failure != null -> stringResource(R.string.settings_engine_value_failed)
-    !status.enabled -> stringResource(R.string.settings_engine_value_off)
-    status.sessions == 0 -> stringResource(R.string.settings_engine_value_waiting)
-    else -> pluralStringResource(
-        R.plurals.settings_engine_sessions,
-        status.sessions,
-        status.sessions
-    )
-}
+private fun engineValue(status: EngineStatus): String =
+    when {
+        status.failure != null -> stringResource(R.string.settings_engine_value_failed)
+        !status.enabled -> stringResource(R.string.settings_engine_value_off)
+        status.sessions == 0 -> stringResource(R.string.settings_engine_value_waiting)
+        else ->
+            pluralStringResource(
+                R.plurals.settings_engine_sessions,
+                status.sessions,
+                status.sessions,
+            )
+    }
 
 @Composable
-private fun engineSubtitle(status: EngineStatus): String = when {
-    status.failure != null -> status.failure.orEmpty()
-    !status.enabled -> stringResource(R.string.settings_engine_subtitle_off)
-    else -> pluralStringResource(
-        R.plurals.settings_engine_bands,
-        status.bandCount,
-        status.bandCount
-    )
-}
+private fun engineSubtitle(status: EngineStatus): String =
+    when {
+        status.failure != null -> status.failure.orEmpty()
+        !status.enabled -> stringResource(R.string.settings_engine_subtitle_off)
+        else ->
+            pluralStringResource(
+                R.plurals.settings_engine_bands,
+                status.bandCount,
+                status.bandCount,
+            )
+    }
 
 @Composable
 private fun SwitchCard(
@@ -175,27 +157,25 @@ private fun SwitchCard(
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     PvotCard(modifier = modifier, onClick = { onCheckedChange(!checked) }) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(PvotSpacing.L),
+            modifier = Modifier.fillMaxWidth().padding(PvotSpacing.L),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(PvotSpacing.L)
+            horizontalArrangement = Arrangement.spacedBy(PvotSpacing.L),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = PvotSpacing.XS)
+                    modifier = Modifier.padding(top = PvotSpacing.XS),
                 )
             }
             Switch(checked = checked, onCheckedChange = onCheckedChange)
@@ -208,34 +188,32 @@ private fun SettingsRow(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
-    subtitle: String? = null
+    subtitle: String? = null,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(PvotSpacing.L),
+        modifier = modifier.fillMaxWidth().padding(PvotSpacing.L),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.L)
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.L),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = PvotSpacing.XS)
+                    modifier = Modifier.padding(top = PvotSpacing.XS),
                 )
             }
         }
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

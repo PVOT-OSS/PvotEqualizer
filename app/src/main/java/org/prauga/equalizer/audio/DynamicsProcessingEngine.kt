@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import org.prauga.equalizer.core.model.EqProfile
 import org.prauga.equalizer.core.dsp.DpBand
 import org.prauga.equalizer.core.dsp.DpBandFit
 import org.prauga.equalizer.core.dsp.DpFit
+import org.prauga.equalizer.core.model.EqProfile
 
 /**
  * The real engine: one `DynamicsProcessing` per audio session, using the pre-EQ stage for the curve
@@ -24,9 +24,7 @@ import org.prauga.equalizer.core.dsp.DpFit
  * when an effect is created, which is why [DpBandFit] always returns exactly the count it is asked
  * for.
  */
-class DynamicsProcessingEngine(
-    private val sampleRateHz: Double = SAMPLE_RATE_HZ
-) : AudioEngine {
+class DynamicsProcessingEngine(private val sampleRateHz: Double = SAMPLE_RATE_HZ) : AudioEngine {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     private val _status = MutableStateFlow(EngineStatus())
@@ -76,8 +74,7 @@ class DynamicsProcessingEngine(
         scope.launch {
             isBypassed = bypassed && isEnabled
             for (effect in instances.values) {
-                runCatching { effect.setEnabled(!isBypassed) }
-                    .onFailure { failure = describe(it) }
+                runCatching { effect.setEnabled(!isBypassed) }.onFailure { failure = describe(it) }
             }
             publish()
         }
@@ -147,7 +144,8 @@ class DynamicsProcessingEngine(
 
     /**
      * @param reportFailure whether a failure is worth telling the user about. A session we
-     *   remembered going away is not: its player ended the track, and the honest state is "waiting".
+     *   remembered going away is not: its player ended the track, and the honest state is
+     *   "waiting".
      * @return whether the effect is now attached to [sessionId]
      */
     private fun createInstance(sessionId: Int, reportFailure: Boolean = true): Boolean {
@@ -181,9 +179,9 @@ class DynamicsProcessingEngine(
     }
 
     /**
-     * Android 14+ effect HALs may cap pre-EQ at 32 bands, and the framework then clamps every higher
-     * band index to the last one instead of failing. Band [CLAMPED_BANDS] - 1 is then left holding
-     * whatever was written last, which reveals the cap.
+     * Android 14+ effect HALs may cap pre-EQ at 32 bands, and the framework then clamps every
+     * higher band index to the last one instead of failing. Band [CLAMPED_BANDS] - 1 is then left
+     * holding whatever was written last, which reveals the cap.
      */
     private fun clampsBands(effect: DynamicsProcessing, bands: List<DpBand>): Boolean {
         val probe = CLAMPED_BANDS - 1
@@ -204,34 +202,35 @@ class DynamicsProcessingEngine(
             .onFailure { failure = describe(it) }
     }
 
-    private fun buildConfig(): DynamicsProcessing.Config = DynamicsProcessing.Config.Builder(
-        DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
-        CHANNELS,
-        /* preEqInUse = */ true,
-        /* preEqBandCount = */ bandCount,
-        /* mbcInUse = */ false,
-        /* mbcBandCount = */ 0,
-        /* postEqInUse = */ false,
-        /* postEqBandCount = */ 0,
-        /* limiterInUse = */ true
-    )
-        .setPreferredFrameDuration(FRAME_DURATION_MS)
-        .setLimiterAllChannelsTo(
-            DynamicsProcessing.Limiter(
-                /* inUse = */ true,
-                /* enabled = */ true,
-                /* linkGroup = */ 0,
-                /* attackTime = */ LIMITER_ATTACK_MS,
-                /* releaseTime = */ LIMITER_RELEASE_MS,
-                /* ratio = */ LIMITER_RATIO,
-                /* threshold = */ LIMITER_THRESHOLD_DB,
-                /* postGain = */ 0f
+    private fun buildConfig(): DynamicsProcessing.Config =
+        DynamicsProcessing.Config.Builder(
+                DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                CHANNELS,
+                /* preEqInUse = */ true,
+                /* preEqBandCount = */ bandCount,
+                /* mbcInUse = */ false,
+                /* mbcBandCount = */ 0,
+                /* postEqInUse = */ false,
+                /* postEqBandCount = */ 0,
+                /* limiterInUse = */ true,
             )
-        )
-        .build()
+            .setPreferredFrameDuration(FRAME_DURATION_MS)
+            .setLimiterAllChannelsTo(
+                DynamicsProcessing.Limiter(
+                    /* inUse = */ true,
+                    /* enabled = */ true,
+                    /* linkGroup = */ 0,
+                    /* attackTime = */ LIMITER_ATTACK_MS,
+                    /* releaseTime = */ LIMITER_RELEASE_MS,
+                    /* ratio = */ LIMITER_RATIO,
+                    /* threshold = */ LIMITER_THRESHOLD_DB,
+                    /* postGain = */ 0f,
+                )
+            )
+            .build()
 
     private fun eqFor(bands: List<DpBand>): DynamicsProcessing.Eq {
-        val eq = DynamicsProcessing.Eq(/* inUse = */ true, /* enabled = */ true, bands.size)
+        val eq = DynamicsProcessing.Eq(/* inUse= */ true, /* enabled= */ true, bands.size)
         for (index in bands.indices) {
             val band = bands[index]
             eq.setBand(
@@ -239,15 +238,15 @@ class DynamicsProcessingEngine(
                 DynamicsProcessing.EqBand(
                     /* enabled = */ true,
                     /* cutoffFrequency = */ band.cutoffHz.toFloat(),
-                    /* gain = */ band.gainDb.toFloat().coerceIn(-MAX_GAIN_DB, MAX_GAIN_DB)
-                )
+                    /* gain = */ band.gainDb.toFloat().coerceIn(-MAX_GAIN_DB, MAX_GAIN_DB),
+                ),
             )
         }
         return eq
     }
 
-    private fun fitNow(): DpFit = fitted ?: DpBandFit.fit(profile, sampleRateHz, bandCount)
-        .also { fitted = it }
+    private fun fitNow(): DpFit =
+        fitted ?: DpBandFit.fit(profile, sampleRateHz, bandCount).also { fitted = it }
 
     private fun releaseInstances() {
         for (effect in instances.values) {
@@ -258,15 +257,16 @@ class DynamicsProcessingEngine(
     }
 
     private fun publish() {
-        _status.value = EngineStatus(
-            enabled = isEnabled,
-            bandCount = fitted?.bands?.size ?: 0,
-            sessions = instances.size,
-            attachedPackages = instances.keys.mapNotNull(packages::get).distinct().sorted(),
-            failure = failure,
-            global = isGlobal,
-            bypassed = isBypassed
-        )
+        _status.value =
+            EngineStatus(
+                enabled = isEnabled,
+                bandCount = fitted?.bands?.size ?: 0,
+                sessions = instances.size,
+                attachedPackages = instances.keys.mapNotNull(packages::get).distinct().sorted(),
+                failure = failure,
+                global = isGlobal,
+                bypassed = isBypassed,
+            )
     }
 
     private fun describe(error: Throwable): String =

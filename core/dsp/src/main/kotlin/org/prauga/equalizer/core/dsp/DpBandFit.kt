@@ -46,13 +46,13 @@ data class DpFit(val bands: List<DpBand>) {
 /**
  * Fits a parametric curve onto the bands the engine can hold.
  *
- * `DynamicsProcessing` has no Q: its pre-EQ is a set of cutoffs, each with one gain that AOSP applies
- * flat across the FFT bins it spans. A parametric profile therefore has to be approximated, and how
- * well it is approximated is decided by where the cutoffs go.
+ * `DynamicsProcessing` has no Q: its pre-EQ is a set of cutoffs, each with one gain that AOSP
+ * applies flat across the FFT bins it spans. A parametric profile therefore has to be approximated,
+ * and how well it is approximated is decided by where the cutoffs go.
  *
  * A uniform grid is not good enough. A bell at Q 8 is only about a ninth of an octave wide, so a
- * fixed 1/13-octave grid averages the tip away; that was measured at 3.2 dB low. Instead cutoffs are
- * placed greedily: start from the range edges plus an exact cutoff at every band centre, then
+ * fixed 1/13-octave grid averages the tip away; that was measured at 3.2 dB low. Instead cutoffs
+ * are placed greedily: start from the range edges plus an exact cutoff at every band centre, then
  * repeatedly bisect whichever span fits its single gain worst. Sharp features earn the resolution,
  * flat stretches keep one band.
  *
@@ -92,7 +92,7 @@ object DpBandFit {
     fun fit(
         profile: EqProfile,
         sampleRateHz: Double,
-        bandCount: Int = DEFAULT_BAND_COUNT
+        bandCount: Int = DEFAULT_BAND_COUNT,
     ): DpFit {
         val grid = Grid(profile, sampleRateHz)
         val boundaries = grid.placeCutoffs(bandCount.coerceIn(2, MAX_BAND_COUNT))
@@ -100,10 +100,11 @@ object DpBandFit {
             boundaries.mapIndexed { index, boundary ->
                 DpBand(
                     cutoffHz = grid.frequencyAt(boundary),
-                    gainDb = grid.meanDb(
-                        from = if (index == 0) 0 else boundaries[index - 1] + 1,
-                        to = boundary
-                    )
+                    gainDb =
+                        grid.meanDb(
+                            from = if (index == 0) 0 else boundaries[index - 1] + 1,
+                            to = boundary,
+                        ),
                 )
             }
         )
@@ -113,7 +114,7 @@ object DpBandFit {
     fun cutoffs(
         profile: EqProfile,
         bandCount: Int = DEFAULT_BAND_COUNT,
-        sampleRateHz: Double = 48_000.0
+        sampleRateHz: Double = 48_000.0,
     ): List<Double> {
         val grid = Grid(profile, sampleRateHz)
         return grid.placeCutoffs(bandCount.coerceIn(2, MAX_BAND_COUNT)).map(grid::frequencyAt)
@@ -124,7 +125,7 @@ object DpBandFit {
         val start: Int,
         val end: Int,
         val deviation: Double,
-        val splitAt: Int
+        val splitAt: Int,
     )
 
     /**
@@ -144,8 +145,8 @@ object DpBandFit {
         private val anchors: List<Int>
 
         /**
-         * A band centre keeps its exact frequency rather than the nearest grid point, so the cutoffs
-         * the engine receives land where the user put the band.
+         * A band centre keeps its exact frequency rather than the nearest grid point, so the
+         * cutoffs the engine receives land where the user put the band.
          */
         private val anchorFrequencies: Map<Int, Double>
 
@@ -157,22 +158,26 @@ object DpBandFit {
             // frame on a phone.
             curve = ProfileResponse(profile, sampleRateHz).curve(frequencies)
 
-            prefixSums = DoubleArray(GRID_SIZE + 1).also { sums ->
-                for (index in 0 until GRID_SIZE) sums[index + 1] = sums[index] + curve[index]
-            }
+            prefixSums =
+                DoubleArray(GRID_SIZE + 1).also { sums ->
+                    for (index in 0 until GRID_SIZE) sums[index + 1] = sums[index] + curve[index]
+                }
 
-            val centres = profile.bands
-                .asSequence()
-                .filter { it.enabled }
-                .map { it.frequencyHz.coerceIn(LOWEST_HZ, top) }
-                .distinct()
-                .sorted()
-                .toList()
+            val centres =
+                profile.bands
+                    .asSequence()
+                    .filter { it.enabled }
+                    .map { it.frequencyHz.coerceIn(LOWEST_HZ, top) }
+                    .distinct()
+                    .sorted()
+                    .toList()
             anchorFrequencies = centres.associateBy { indexOf(it) }
             anchors = anchorFrequencies.keys.sorted()
         }
 
-        /** The frequency of the band boundary at [index]: exact at a band centre, else the grid's. */
+        /**
+         * The frequency of the band boundary at [index]: exact at a band centre, else the grid's.
+         */
         fun frequencyAt(index: Int): Double = anchorFrequencies[index] ?: frequencies[index]
 
         /** The mean of the curve over grid indices [from]..[to], both inclusive. */
@@ -229,7 +234,9 @@ object DpBandFit {
             return selected.toList()
         }
 
-        /** The span from [start] to [end], with its worst deviation and the point it would split at. */
+        /**
+         * The span from [start] to [end], with its worst deviation and the point it would split at.
+         */
         private fun span(start: Int, end: Int): Span? {
             if (end - start < 2) return null
             val mean = meanDb(start + 1, end)

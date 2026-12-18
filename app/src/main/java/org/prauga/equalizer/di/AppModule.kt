@@ -12,7 +12,5 @@ import org.prauga.equalizer.audio.DynamicsProcessingEngine
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
-    @Provides
-    @Singleton
-    fun provideAudioEngine(): AudioEngine = DynamicsProcessingEngine()
+    @Provides @Singleton fun provideAudioEngine(): AudioEngine = DynamicsProcessingEngine()
 }

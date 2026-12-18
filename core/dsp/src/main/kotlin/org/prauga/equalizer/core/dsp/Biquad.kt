@@ -21,7 +21,7 @@ data class BiquadCoefficients(
     val b1: Double,
     val b2: Double,
     val a1: Double,
-    val a2: Double
+    val a2: Double,
 )
 
 /**
@@ -57,7 +57,7 @@ object Biquad {
                     b1 = (-2.0 * cosW) / a0,
                     b2 = (1.0 - alpha * amp) / a0,
                     a1 = (-2.0 * cosW) / a0,
-                    a2 = (1.0 - alpha / amp) / a0
+                    a2 = (1.0 - alpha / amp) / a0,
                 )
             }
 
@@ -70,7 +70,7 @@ object Biquad {
                     b1 = 2.0 * amp * ((amp - 1.0) - (amp + 1.0) * cosW) / a0,
                     b2 = amp * ((amp + 1.0) - (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
                     a1 = -2.0 * ((amp - 1.0) + (amp + 1.0) * cosW) / a0,
-                    a2 = ((amp + 1.0) + (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0
+                    a2 = ((amp + 1.0) + (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
                 )
             }
 
@@ -83,7 +83,7 @@ object Biquad {
                     b1 = -2.0 * amp * ((amp - 1.0) + (amp + 1.0) * cosW) / a0,
                     b2 = amp * ((amp + 1.0) + (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
                     a1 = 2.0 * ((amp - 1.0) - (amp + 1.0) * cosW) / a0,
-                    a2 = ((amp + 1.0) - (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0
+                    a2 = ((amp + 1.0) - (amp - 1.0) * cosW - 2.0 * rootA * shelfAlpha) / a0,
                 )
             }
 
@@ -95,7 +95,7 @@ object Biquad {
                     b1 = -(1.0 + cosW) / a0,
                     b2 = (1.0 + cosW) / 2.0 / a0,
                     a1 = (-2.0 * cosW) / a0,
-                    a2 = (1.0 - alpha) / a0
+                    a2 = (1.0 - alpha) / a0,
                 )
             }
 
@@ -107,7 +107,7 @@ object Biquad {
                     b1 = (1.0 - cosW) / a0,
                     b2 = (1.0 - cosW) / 2.0 / a0,
                     a1 = (-2.0 * cosW) / a0,
-                    a2 = (1.0 - alpha) / a0
+                    a2 = (1.0 - alpha) / a0,
                 )
             }
         }
@@ -125,8 +125,8 @@ object Biquad {
      *
      * A profile has to be evaluated at hundreds of frequencies, and every band turns into the same
      * four trigonometry calls; doing them once per frequency instead of once per band and frequency
-     * is what makes a refit fit inside a frame on a phone. The double-angle terms are derived rather
-     * than asked for.
+     * is what makes a refit fit inside a frame on a phone. The double-angle terms are derived
+     * rather than asked for.
      */
     fun dbAtRotation(coefficients: BiquadCoefficients, cosW: Double, sinW: Double): Double {
         val cos2W = cosW * cosW - sinW * sinW
@@ -138,7 +138,8 @@ object Biquad {
         val denominatorReal = 1.0 + coefficients.a1 * cosW + coefficients.a2 * cos2W
         val denominatorImaginary = -(coefficients.a1 * sinW + coefficients.a2 * sin2W)
 
-        val numerator = sqrt(numeratorReal * numeratorReal + numeratorImaginary * numeratorImaginary)
+        val numerator =
+            sqrt(numeratorReal * numeratorReal + numeratorImaginary * numeratorImaginary)
         val denominator =
             sqrt(denominatorReal * denominatorReal + denominatorImaginary * denominatorImaginary)
         if (denominator == 0.0) return 0.0

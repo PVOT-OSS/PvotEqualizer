@@ -13,20 +13,23 @@ data class Preset(
     val name: String,
     val mode: EqMode,
     val preampDb: Double,
-    val gains: Map<Double, Double>
+    val gains: Map<Double, Double>,
 ) {
 
     /** This preset as an editable profile on its own band grid. */
-    fun toProfile(): EqProfile = EqBands.profile(
-        mode,
-        preampDb.coerceIn(EqProfile.MIN_PREAMP_DB, EqProfile.MAX_PREAMP_DB)
-    ).let { flat ->
-        flat.copy(
-            bands = flat.bands.map { band ->
-                band.copy(gainDb = gainFor(band.frequencyHz))
+    fun toProfile(): EqProfile =
+        EqBands.profile(
+                mode,
+                preampDb.coerceIn(EqProfile.MIN_PREAMP_DB, EqProfile.MAX_PREAMP_DB),
+            )
+            .let { flat ->
+                flat.copy(
+                    bands =
+                        flat.bands.map { band ->
+                            band.copy(gainDb = gainFor(band.frequencyHz))
+                        }
+                )
             }
-        )
-    }
 
     /** The gain this preset wants for [frequencyHz], taking the nearest saved frequency. */
     fun gainFor(frequencyHz: Double): Double {
@@ -38,13 +41,16 @@ data class Preset(
     }
 
     companion object {
-        fun from(name: String, profile: EqProfile, mode: EqMode): Preset = Preset(
-            id = UUID.randomUUID().toString(),
-            name = name.trim(),
-            mode = mode,
-            preampDb = profile.preampDb,
-            gains = profile.bands.filter { it.gainDb != 0.0 }
-                .associate { it.frequencyHz to it.gainDb }
-        )
+        fun from(name: String, profile: EqProfile, mode: EqMode): Preset =
+            Preset(
+                id = UUID.randomUUID().toString(),
+                name = name.trim(),
+                mode = mode,
+                preampDb = profile.preampDb,
+                gains =
+                    profile.bands
+                        .filter { it.gainDb != 0.0 }
+                        .associate { it.frequencyHz to it.gainDb },
+            )
     }
 }

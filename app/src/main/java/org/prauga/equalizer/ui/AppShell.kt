@@ -34,8 +34,8 @@ import org.prauga.equalizer.ui.screens.settings.SettingsScreen
 private const val ScrollThreshold = 4f
 
 /**
- * The app's frame: three tabs on a glass nav bar, with each screen drawing edge to edge
- * underneath it.
+ * The app's frame: three tabs on a glass nav bar, with each screen drawing edge to edge underneath
+ * it.
  */
 @Composable
 fun AppShell(preferences: AppPreferences) {
@@ -53,23 +53,24 @@ fun AppShell(preferences: AppPreferences) {
     }
     val backdrop = rememberPvotGlassBackdrop()
 
-    val tabs = listOf(
-        PvotTabItem(
-            iconRes = R.drawable.ic_equalizer,
-            labelRes = R.string.tab_equalizer,
-            contentDescriptionRes = R.string.cd_equalizer
-        ),
-        PvotTabItem(
-            iconRes = R.drawable.ic_presets,
-            labelRes = R.string.tab_presets,
-            contentDescriptionRes = R.string.cd_presets
-        ),
-        PvotTabItem(
-            iconRes = R.drawable.ic_settings,
-            labelRes = R.string.tab_settings,
-            contentDescriptionRes = R.string.cd_settings
+    val tabs =
+        listOf(
+            PvotTabItem(
+                iconRes = R.drawable.ic_equalizer,
+                labelRes = R.string.tab_equalizer,
+                contentDescriptionRes = R.string.cd_equalizer,
+            ),
+            PvotTabItem(
+                iconRes = R.drawable.ic_presets,
+                labelRes = R.string.tab_presets,
+                contentDescriptionRes = R.string.cd_presets,
+            ),
+            PvotTabItem(
+                iconRes = R.drawable.ic_settings,
+                labelRes = R.string.tab_settings,
+                contentDescriptionRes = R.string.cd_settings,
+            ),
         )
-    )
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -86,20 +87,20 @@ fun AppShell(preferences: AppPreferences) {
                 },
                 tabs = tabs,
                 compact = navCompact,
-                backdrop = backdrop
+                backdrop = backdrop,
             )
-        }
+        },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pvotGlassBackdrop(backdrop)
-                .background(MaterialTheme.colorScheme.background)
+            modifier =
+                Modifier.fillMaxSize()
+                    .pvotGlassBackdrop(backdrop)
+                    .background(MaterialTheme.colorScheme.background)
         ) {
-            val screenModifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollConnection)
-                .padding(top = innerPadding.calculateTopPadding())
+            val screenModifier =
+                Modifier.fillMaxSize()
+                    .nestedScroll(scrollConnection)
+                    .padding(top = innerPadding.calculateTopPadding())
 
             when (selectedTab) {
                 0 -> EqualizerScreen(preferences, screenModifier)

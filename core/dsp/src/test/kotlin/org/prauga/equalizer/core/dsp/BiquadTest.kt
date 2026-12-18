@@ -75,27 +75,30 @@ class BiquadTest {
 
     @Test
     fun `out of range values degrade instead of producing NaN`() {
-        val odd = ParametricBand(
-            id = 0,
-            type = BandType.PEAK,
-            frequencyHz = 100_000.0,
-            q = 0.0,
-            gainDb = 6.0
-        )
+        val odd =
+            ParametricBand(
+                id = 0,
+                type = BandType.PEAK,
+                frequencyHz = 100_000.0,
+                q = 0.0,
+                gainDb = 6.0,
+            )
         val response = Biquad.dbAt(Biquad.of(odd, sampleRate), 1_000.0, sampleRate)
         assertTrue("was $response", response.isFinite())
     }
 
     @Test
     fun `the profile response adds the preamp and every enabled band`() {
-        val profile = EqProfile(
-            preampDb = -3.0,
-            bands = listOf(
-                ParametricBand(0, BandType.PEAK, 1_000.0, 1.0, 4.0),
-                ParametricBand(1, BandType.PEAK, 1_000.0, 1.0, 6.0),
-                ParametricBand(2, BandType.PEAK, 1_000.0, 1.0, 99.0, enabled = false)
+        val profile =
+            EqProfile(
+                preampDb = -3.0,
+                bands =
+                    listOf(
+                        ParametricBand(0, BandType.PEAK, 1_000.0, 1.0, 4.0),
+                        ParametricBand(1, BandType.PEAK, 1_000.0, 1.0, 6.0),
+                        ParametricBand(2, BandType.PEAK, 1_000.0, 1.0, 99.0, enabled = false),
+                    ),
             )
-        )
         val response = ProfileResponse(profile, sampleRate)
         assertEquals(-3.0 + 4.0 + 6.0, response.dbAt(1_000.0), 0.01)
     }

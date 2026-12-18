@@ -13,17 +13,19 @@ class DpBandFitTest {
     private val sampleRate = 48_000.0
 
     /** A curve with a realistic spread of shelves, bells, gain and Q. */
-    private fun musical(): EqProfile = EqProfile(
-        preampDb = -2.0,
-        bands = listOf(
-            ParametricBand(0, BandType.LOW_SHELF, 100.0, 0.7, 4.0),
-            ParametricBand(1, BandType.PEAK, 400.0, 1.2, -3.0),
-            ParametricBand(2, BandType.PEAK, 1_000.0, 2.0, 2.0),
-            ParametricBand(3, BandType.PEAK, 3_200.0, 1.5, -5.0),
-            ParametricBand(4, BandType.PEAK, 10_000.0, 1.0, 6.0),
-            ParametricBand(5, BandType.HIGH_SHELF, 12_000.0, 0.7, -3.0)
+    private fun musical(): EqProfile =
+        EqProfile(
+            preampDb = -2.0,
+            bands =
+                listOf(
+                    ParametricBand(0, BandType.LOW_SHELF, 100.0, 0.7, 4.0),
+                    ParametricBand(1, BandType.PEAK, 400.0, 1.2, -3.0),
+                    ParametricBand(2, BandType.PEAK, 1_000.0, 2.0, 2.0),
+                    ParametricBand(3, BandType.PEAK, 3_200.0, 1.5, -5.0),
+                    ParametricBand(4, BandType.PEAK, 10_000.0, 1.0, 6.0),
+                    ParametricBand(5, BandType.HIGH_SHELF, 12_000.0, 0.7, -3.0),
+                ),
         )
-    )
 
     @Test
     fun `a musical profile fits within one decibel`() {
@@ -42,7 +44,7 @@ class DpBandFitTest {
         for (index in 1 until cutoffs.size) {
             assertTrue(
                 "${cutoffs[index - 1]} then ${cutoffs[index]}",
-                cutoffs[index] > cutoffs[index - 1]
+                cutoffs[index] > cutoffs[index - 1],
             )
         }
         assertTrue(cutoffs.last() <= DpBandFit.HIGHEST_HZ + 1e-9)
@@ -55,18 +57,17 @@ class DpBandFitTest {
         for (band in profile.bands) {
             assertTrue(
                 "no cutoff at ${band.frequencyHz}",
-                cutoffs.any { abs(it - band.frequencyHz) < 1e-6 }
+                cutoffs.any { abs(it - band.frequencyHz) < 1e-6 },
             )
         }
     }
 
     @Test
     fun `a disabled band places no cutoff`() {
-        val profile = EqProfile(
-            bands = listOf(
-                ParametricBand(0, BandType.PEAK, 1_234.0, 1.0, 6.0, enabled = false)
+        val profile =
+            EqProfile(
+                bands = listOf(ParametricBand(0, BandType.PEAK, 1_234.0, 1.0, 6.0, enabled = false))
             )
-        )
         val cutoffs = DpBandFit.cutoffs(profile, DpBandFit.DEFAULT_BAND_COUNT, sampleRate)
         assertTrue(cutoffs.none { abs(it - 1_234.0) < 1e-6 })
     }
@@ -106,9 +107,8 @@ class DpBandFitTest {
 
     @Test
     fun `a steep high frequency bell stays close`() {
-        val profile = EqProfile(
-            bands = listOf(ParametricBand(0, BandType.PEAK, 4_000.0, 8.0, 12.0))
-        )
+        val profile =
+            EqProfile(bands = listOf(ParametricBand(0, BandType.PEAK, 4_000.0, 8.0, 12.0)))
         val fit = DpBandFit.fit(profile, sampleRate)
         val worst = worstError(fit, ProfileResponse(profile, sampleRate))
         assertTrue("worst error was $worst dB", worst <= 1.0)
@@ -116,13 +116,14 @@ class DpBandFitTest {
 
     @Test
     fun `the staircase reports the band that covers a frequency`() {
-        val fit = DpFit(
-            listOf(
-                DpBand(100.0, 1.0),
-                DpBand(1_000.0, 2.0),
-                DpBand(10_000.0, 3.0)
+        val fit =
+            DpFit(
+                listOf(
+                    DpBand(100.0, 1.0),
+                    DpBand(1_000.0, 2.0),
+                    DpBand(10_000.0, 3.0),
+                )
             )
-        )
         assertEquals(1.0, fit.dbAt(50.0), 0.0)
         assertEquals(1.0, fit.dbAt(100.0), 0.0)
         assertEquals(2.0, fit.dbAt(999.0), 0.0)

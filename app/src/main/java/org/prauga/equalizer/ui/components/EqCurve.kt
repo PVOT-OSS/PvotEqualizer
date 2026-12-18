@@ -37,11 +37,10 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
-import kotlin.math.sqrt
 import org.prauga.equalizer.R
+import org.prauga.equalizer.core.dsp.ProfileResponse
 import org.prauga.equalizer.core.model.EqProfile
 import org.prauga.equalizer.core.model.ParametricBand
-import org.prauga.equalizer.core.dsp.ProfileResponse
 
 /**
  * The equalizer as one control: the curve and its faders are the same drawing.
@@ -52,7 +51,8 @@ import org.prauga.equalizer.core.dsp.ProfileResponse
  *
  * @param profile The curve to draw
  * @param selectedBandId The band drawn as selected
- * @param onSelectBand Called when a handle is touched, or a band is picked from the accessibility actions
+ * @param onSelectBand Called when a handle is touched, or a band is picked from the accessibility
+ *   actions
  * @param onTargetGain Called continuously while a handle is dragged
  * @param onResetBand Called when a band is held or reset from the accessibility actions, to put it
  *   back to 0 dB
@@ -67,13 +67,12 @@ fun EqCurve(
     onTargetGain: (id: Int, gainDb: Double) -> Unit,
     onResetBand: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = CurveHeight
+    height: Dp = CurveHeight,
 ) {
     val colors = MaterialTheme.colorScheme
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)
-    val selectedLabelStyle =
-        MaterialTheme.typography.labelSmall.copy(color = colors.primary)
+    val selectedLabelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.primary)
 
     val response = remember(profile) { ProfileResponse(profile, SAMPLE_RATE_HZ) }
     // A handle sits where the curve is at its frequency, so the label is what is heard there.
@@ -87,100 +86,116 @@ fun EqCurve(
     val resetBand by rememberUpdatedState(onResetBand)
 
     val selected = profile.bands.firstOrNull { it.id == selectedBandId } ?: profile.bands.first()
-    val bandSummaries = profile.bands.map { band ->
+    val bandSummaries =
+        profile.bands.map { band ->
+            stringResource(
+                R.string.cd_curve_band,
+                formatFrequency(band.frequencyHz),
+                formatDb(response.dbAt(band.frequencyHz)),
+            )
+        }
+    val description =
         stringResource(
-            R.string.cd_curve_band,
-            formatFrequency(band.frequencyHz),
-            formatDb(response.dbAt(band.frequencyHz))
+            R.string.cd_curve,
+            formatFrequency(selected.frequencyHz),
+            bandSummaries.joinToString(),
         )
-    }
-    val description = stringResource(
-        R.string.cd_curve,
-        formatFrequency(selected.frequencyHz),
-        bandSummaries.joinToString()
-    )
-    val selectLabels = profile.bands.map {
-        stringResource(R.string.action_select_band, formatFrequency(it.frequencyHz))
-    }
-    val resetLabel = stringResource(R.string.action_reset_band, formatFrequency(selected.frequencyHz))
+    val selectLabels =
+        profile.bands.map {
+            stringResource(R.string.action_select_band, formatFrequency(it.frequencyHz))
+        }
+    val resetLabel =
+        stringResource(R.string.action_reset_band, formatFrequency(selected.frequencyHz))
 
     Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .semantics {
-                contentDescription = description
-                customActions = profile.bands.mapIndexed { index, band ->
-                    CustomAccessibilityAction(selectLabels[index]) {
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(height)
+                .semantics {
+                    contentDescription = description
+                    customActions =
+                        profile.bands.mapIndexed { index, band ->
+                            CustomAccessibilityAction(selectLabels[index]) {
+                                selectBand(band.id)
+                                true
+                            }
+                        } +
+                            CustomAccessibilityAction(resetLabel) {
+                                resetBand(selected.id)
+                                true
+                            }
+                }
+                .pointerInput(Unit) {
+                    val touchSlop = 22.dp.toPx()
+
+                    // Read the canvas size at use time, not when the handler is installed: at
+                    // install
+                    // time layout may not have run, and a stale size shifts every drag off the
+                    // finger.
+                    fun plotX(frequencyHz: Double): Float {
+                        val left = LabelWidth.toPx()
+                        val plotWidth = size.width - left
+                        return left +
+                            ((ln(frequencyHz / MIN_HZ) / LOG_SPAN).coerceIn(0.0, 1.0) * plotWidth)
+                                .toFloat()
+                    }
+
+                    fun plotY(db: Double): Float {
+                        val top = TopBand.toPx()
+                        val plotHeight = size.height - top - BottomBand.toPx()
+                        return top +
+                            ((DISPLAY_DB - db.coerceIn(-DISPLAY_DB, DISPLAY_DB)) /
+                                    (2 * DISPLAY_DB) * plotHeight)
+                                .toFloat()
+                    }
+
+                    // Anywhere across the band's column grabs it, not just the handle: the handles
+                    // are
+                    // small targets and the track is what the eye aims at.
+                    fun bandAtX(x: Float): ParametricBand? {
+                        val nearest =
+                            bands.minByOrNull { abs(plotX(it.frequencyHz) - x) } ?: return null
+                        val distance = abs(plotX(nearest.frequencyHz) - x)
+                        val reach =
+                            maxOf(
+                                touchSlop,
+                                (size.width - LabelWidth.toPx()) / (bands.size * 1.7f),
+                            )
+                        return if (distance <= reach) nearest else null
+                    }
+
+                    fun gainAt(y: Float): Double {
+                        val top = TopBand.toPx()
+                        val plotHeight = size.height - top - BottomBand.toPx()
+                        val fraction = ((y - top) / plotHeight).coerceIn(0f, 1f)
+                        return DISPLAY_DB - fraction.toDouble() * (2 * DISPLAY_DB)
+                    }
+
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val band = bandAtX(down.position.x) ?: return@awaitEachGesture
                         selectBand(band.id)
-                        true
-                    }
-                } + CustomAccessibilityAction(resetLabel) {
-                    resetBand(selected.id)
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                val touchSlop = 22.dp.toPx()
+                        down.consume()
 
-                // Read the canvas size at use time, not when the handler is installed: at install
-                // time layout may not have run, and a stale size shifts every drag off the finger.
-                fun plotX(frequencyHz: Double): Float {
-                    val left = LabelWidth.toPx()
-                    val plotWidth = size.width - left
-                    return left + ((ln(frequencyHz / MIN_HZ) / LOG_SPAN).coerceIn(0.0, 1.0) *
-                        plotWidth).toFloat()
-                }
+                        // Holding still on a band zeroes it; moving drags it.
+                        val held = awaitLongPressOrCancellation(down.id)
+                        if (held != null) {
+                            resetBand(band.id)
+                            held.consume()
+                            return@awaitEachGesture
+                        }
 
-                fun plotY(db: Double): Float {
-                    val top = TopBand.toPx()
-                    val plotHeight = size.height - top - BottomBand.toPx()
-                    return top + ((DISPLAY_DB - db.coerceIn(-DISPLAY_DB, DISPLAY_DB)) /
-                        (2 * DISPLAY_DB) * plotHeight).toFloat()
-                }
-
-                // Anywhere across the band's column grabs it, not just the handle: the handles are
-                // small targets and the track is what the eye aims at.
-                fun bandAtX(x: Float): ParametricBand? {
-                    val nearest = bands.minByOrNull { abs(plotX(it.frequencyHz) - x) }
-                        ?: return null
-                    val distance = abs(plotX(nearest.frequencyHz) - x)
-                    val reach = maxOf(touchSlop, (size.width - LabelWidth.toPx()) /
-                        (bands.size * 1.7f))
-                    return if (distance <= reach) nearest else null
-                }
-
-                fun gainAt(y: Float): Double {
-                    val top = TopBand.toPx()
-                    val plotHeight = size.height - top - BottomBand.toPx()
-                    val fraction = ((y - top) / plotHeight).coerceIn(0f, 1f)
-                    return DISPLAY_DB - fraction.toDouble() * (2 * DISPLAY_DB)
-                }
-
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val band = bandAtX(down.position.x) ?: return@awaitEachGesture
-                    selectBand(band.id)
-                    down.consume()
-
-                    // Holding still on a band zeroes it; moving drags it.
-                    val held = awaitLongPressOrCancellation(down.id)
-                    if (held != null) {
-                        resetBand(band.id)
-                        held.consume()
-                        return@awaitEachGesture
-                    }
-
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (change.changedToUpIgnoreConsumed()) break
-                        if (!change.positionChanged()) continue
-                        changeGain(band.id, gainAt(change.position.y))
-                        change.consume()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.changedToUpIgnoreConsumed()) break
+                            if (!change.positionChanged()) continue
+                            changeGain(band.id, gainAt(change.position.y))
+                            change.consume()
+                        }
                     }
                 }
-            }
     ) {
         val left = LabelWidth.toPx()
         val top = TopBand.toPx()
@@ -192,8 +207,10 @@ fun EqCurve(
             left + ((ln(frequencyHz / MIN_HZ) / LOG_SPAN).coerceIn(0.0, 1.0) * plotWidth).toFloat()
 
         fun plotY(db: Double): Float =
-            top + ((DISPLAY_DB - db.coerceIn(-DISPLAY_DB, DISPLAY_DB)) /
-                (2 * DISPLAY_DB) * plotHeight).toFloat()
+            top +
+                ((DISPLAY_DB - db.coerceIn(-DISPLAY_DB, DISPLAY_DB)) / (2 * DISPLAY_DB) *
+                        plotHeight)
+                    .toFloat()
 
         val curve = Path()
         for (index in 0..SAMPLES) {
@@ -205,20 +222,22 @@ fun EqCurve(
 
         // The area between the curve and the floor of the plot, fading out as it descends: it reads
         // as the curve's own shadow, not as a band tied to 0 dB.
-        val area = Path().apply {
-            addPath(curve)
-            lineTo(size.width, top + plotHeight)
-            lineTo(left, top + plotHeight)
-            close()
-        }
+        val area =
+            Path().apply {
+                addPath(curve)
+                lineTo(size.width, top + plotHeight)
+                lineTo(left, top + plotHeight)
+                close()
+            }
         drawPath(
             path = area,
-            brush = Brush.verticalGradient(
-                0f to colors.primary.copy(alpha = 0.34f),
-                1f to Color.Transparent,
-                startY = top,
-                endY = top + plotHeight
-            )
+            brush =
+                Brush.verticalGradient(
+                    0f to colors.primary.copy(alpha = 0.34f),
+                    1f to Color.Transparent,
+                    startY = top,
+                    endY = top + plotHeight,
+                ),
         )
 
         for (db in DB_LABELS) {
@@ -227,7 +246,7 @@ fun EqCurve(
                 color = colors.outlineVariant.copy(alpha = if (db == 0.0) 0.9f else 0.3f),
                 start = Offset(left, y),
                 end = Offset(size.width, y),
-                strokeWidth = 1f
+                strokeWidth = 1f,
             )
             val label = if (db > 0) "+${db.toInt()}" else db.toInt().toString()
             val measured = textMeasurer.measure(label, labelStyle)
@@ -240,7 +259,7 @@ fun EqCurve(
                 color = colors.outlineVariant.copy(alpha = 0.18f),
                 start = Offset(x, top),
                 end = Offset(x, top + plotHeight),
-                strokeWidth = 1f
+                strokeWidth = 1f,
             )
         }
 
@@ -250,11 +269,12 @@ fun EqCurve(
             val x = plotX(band.frequencyHz)
             val trackWidth = 3.dp.toPx()
             drawRoundRect(
-                color = if (selected) colors.primary.copy(alpha = 0.55f)
-                else colors.outlineVariant.copy(alpha = 0.55f),
+                color =
+                    if (selected) colors.primary.copy(alpha = 0.55f)
+                    else colors.outlineVariant.copy(alpha = 0.55f),
                 topLeft = Offset(x - trackWidth / 2f, top),
                 size = Size(trackWidth, plotHeight),
-                cornerRadius = CornerRadius(trackWidth / 2f)
+                cornerRadius = CornerRadius(trackWidth / 2f),
             )
             val zeroY = plotY(0.0)
             val heard = response.dbAt(band.frequencyHz)
@@ -263,7 +283,7 @@ fun EqCurve(
                 color = if (selected) colors.primary else colors.secondary,
                 topLeft = Offset(x - trackWidth / 2f, minOf(zeroY, handleY)),
                 size = Size(trackWidth, abs(handleY - zeroY)),
-                cornerRadius = CornerRadius(trackWidth / 2f)
+                cornerRadius = CornerRadius(trackWidth / 2f),
             )
         }
 
@@ -273,10 +293,11 @@ fun EqCurve(
         // still be read instead of dropping half the labels.
         val labelGap = 6.dp.toPx()
         val gainRowTop = listOf(0f, 14.dp.toPx())
-        val frequencyRowTop = listOf(
-            top + plotHeight + 3.dp.toPx(),
-            top + plotHeight + 18.dp.toPx()
-        )
+        val frequencyRowTop =
+            listOf(
+                top + plotHeight + 3.dp.toPx(),
+                top + plotHeight + 18.dp.toPx(),
+            )
         val gainRowEdge = MutableList(gainRowTop.size) { -Float.MAX_VALUE }
         val frequencyRowEdge = MutableList(frequencyRowTop.size) { -Float.MAX_VALUE }
         val gainRowOf = HashMap<Int, Int>()
@@ -289,7 +310,7 @@ fun EqCurve(
             centreX: Float,
             width: Float,
             rowEdge: MutableList<Float>,
-            rowOf: MutableMap<Int, Int>
+            rowOf: MutableMap<Int, Int>,
         ) {
             for (row in rowEdge.indices) {
                 if (centreX - width / 2f >= rowEdge[row] + labelGap) {
@@ -311,15 +332,18 @@ fun EqCurve(
                 x,
                 textMeasurer.measure(gainLabels[index], labelStyle).size.width.toFloat(),
                 gainRowEdge,
-                gainRowOf
+                gainRowOf,
             )
             place(
                 index,
                 x,
-                textMeasurer.measure(formatAxisFrequency(band.frequencyHz), labelStyle)
-                    .size.width.toFloat(),
+                textMeasurer
+                    .measure(formatAxisFrequency(band.frequencyHz), labelStyle)
+                    .size
+                    .width
+                    .toFloat(),
                 frequencyRowEdge,
-                frequencyRowOf
+                frequencyRowOf,
             )
         }
 
@@ -331,12 +355,12 @@ fun EqCurve(
             drawCircle(
                 color = if (selected) colors.primary else colors.secondary,
                 radius = if (selected) 13f else 9f,
-                center = Offset(x, y)
+                center = Offset(x, y),
             )
             drawCircle(
                 color = colors.surface,
                 radius = if (selected) 7f else 4.5f,
-                center = Offset(x, y)
+                center = Offset(x, y),
             )
 
             gainRowOf[index]?.let { row ->
@@ -345,7 +369,7 @@ fun EqCurve(
                     text = gainLabels[index],
                     centreX = x,
                     top = gainRowTop[row],
-                    style = if (selected) selectedLabelStyle else labelStyle
+                    style = if (selected) selectedLabelStyle else labelStyle,
                 )
             }
             frequencyRowOf[index]?.let { row ->
@@ -354,7 +378,7 @@ fun EqCurve(
                     text = formatAxisFrequency(band.frequencyHz),
                     centreX = x,
                     top = frequencyRowTop[row],
-                    style = if (selected) selectedLabelStyle else labelStyle
+                    style = if (selected) selectedLabelStyle else labelStyle,
                 )
             }
         }
@@ -366,11 +390,14 @@ private fun DrawScope.drawCentredText(
     text: String,
     centreX: Float,
     top: Float,
-    style: androidx.compose.ui.text.TextStyle
+    style: androidx.compose.ui.text.TextStyle,
 ) {
     val measured = textMeasurer.measure(text, style)
-    val x = (centreX - measured.size.width / 2f)
-        .coerceIn(0f, (size.width - measured.size.width).coerceAtLeast(0f))
+    val x =
+        (centreX - measured.size.width / 2f).coerceIn(
+            0f,
+            (size.width - measured.size.width).coerceAtLeast(0f),
+        )
     drawText(measured, topLeft = Offset(x, top))
 }
 
@@ -379,11 +406,12 @@ private fun formatGain(db: Double): String = String.format(Locale.US, "%.1f", db
 private fun formatAxisFrequency(hz: Double): String {
     val kilo = hz >= 1_000.0
     val value = if (kilo) hz / 1_000.0 else hz
-    val number = if (value == value.toLong().toDouble()) {
-        value.toLong().toString()
-    } else {
-        String.format(Locale.US, "%.1f", value)
-    }
+    val number =
+        if (value == value.toLong().toDouble()) {
+            value.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.1f", value)
+        }
     return if (kilo) "${number}k" else number
 }
 

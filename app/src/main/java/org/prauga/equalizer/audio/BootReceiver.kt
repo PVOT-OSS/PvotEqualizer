@@ -30,28 +30,33 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         if (!stateStore.loadPowerOn()) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
         ) {
             Log.i(TAG, "equalizer was on before restart; no notification permission to offer it")
             return
         }
         EqService.createChannel(context)
-        val turnOn = PendingIntent.getForegroundService(
-            context,
-            0,
-            EqService.intent(context).setAction(EqService.ACTION_TURN_ON),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val notification = NotificationCompat.Builder(context, EqService.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_equalizer)
-            .setContentTitle(context.getString(R.string.boot_notification_title))
-            .setContentText(context.getString(R.string.boot_notification_text))
-            .setContentIntent(turnOn)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+        val turnOn =
+            PendingIntent.getForegroundService(
+                context,
+                0,
+                EqService.intent(context).setAction(EqService.ACTION_TURN_ON),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val notification =
+            NotificationCompat.Builder(context, EqService.CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_equalizer)
+                .setContentTitle(context.getString(R.string.boot_notification_title))
+                .setContentText(context.getString(R.string.boot_notification_text))
+                .setContentIntent(turnOn)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build()
         try {
             NotificationManagerCompat.from(context).notify(BOOT_NOTIFICATION_ID, notification)
         } catch (error: SecurityException) {

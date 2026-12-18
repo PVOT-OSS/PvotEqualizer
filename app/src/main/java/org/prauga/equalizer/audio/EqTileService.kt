@@ -61,8 +61,9 @@ class EqTileService : TileService() {
         } catch (error: IllegalStateException) {
             // Android 12+ may refuse a foreground service started from a tile. The power flag is
             // already saved, so the app turns the equalizer on as it opens.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                error !is ForegroundServiceStartNotAllowedException
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    error !is ForegroundServiceStartNotAllowedException
             ) {
                 throw error
             }
@@ -87,16 +88,14 @@ class EqTileService : TileService() {
     }
 
     private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(
                 PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
             )
         } else {
             // Only reached below Android 14, where the Intent form is the one that exists.
-            @SuppressLint("StartActivityAndCollapseDeprecated")
-            @Suppress("DEPRECATION")
+            @SuppressLint("StartActivityAndCollapseDeprecated") @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
         }
     }

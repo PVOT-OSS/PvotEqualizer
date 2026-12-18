@@ -15,7 +15,7 @@ enum class BandType {
     LOW_CUT,
 
     /** A low-pass: removes everything above [ParametricBand.frequencyHz]. */
-    HIGH_CUT
+    HIGH_CUT,
 }
 
 /**
@@ -34,15 +34,15 @@ data class ParametricBand(
     val frequencyHz: Double,
     val q: Double,
     val gainDb: Double,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
 )
 
 /**
  * The complete equalizer setting: a preamp and the bands.
  *
  * This is the single source of truth for the sound. The curve on screen is drawn from it through
- * [org.prauga.equalizer.core.dsp.ProfileResponse] and the engine receives the same profile fitted onto
- * `DynamicsProcessing` bands, so what is drawn and what is heard cannot drift apart.
+ * [org.prauga.equalizer.core.dsp.ProfileResponse] and the engine receives the same profile fitted
+ * onto `DynamicsProcessing` bands, so what is drawn and what is heard cannot drift apart.
  *
  * @param preampDb Headroom applied to every band, in decibels
  * @param bands The bands, in the order the user added them
@@ -51,7 +51,7 @@ data class ParametricBand(
 data class EqProfile(
     val preampDb: Double = 0.0,
     val bands: List<ParametricBand> = emptyList(),
-    val version: Int = CURRENT_VERSION
+    val version: Int = CURRENT_VERSION,
 ) {
 
     companion object {

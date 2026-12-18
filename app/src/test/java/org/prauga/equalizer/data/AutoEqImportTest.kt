@@ -10,11 +10,13 @@ import org.prauga.equalizer.core.model.EqMode
 
 class AutoEqImportTest {
 
-    private val parametric = """
+    private val parametric =
+        """
         Preamp: -6.0 dB
         Filter 1: ON PK Fc 105 Hz Gain 6.0 dB Q 0.70
         Filter 2: ON PK Fc 3000 Hz Gain -4.0 dB Q 1.20
-    """.trimIndent()
+        """
+            .trimIndent()
 
     @Test
     fun `parses an AutoEQ parametric export`() {

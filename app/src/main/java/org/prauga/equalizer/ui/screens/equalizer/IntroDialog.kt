@@ -26,16 +26,16 @@ fun IntroDialog(onDismiss: () -> Unit) {
                         Text(
                             text = stringResource(text),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
             }
-        }
+        },
     ) {
         PvotDialogAction(
             label = stringResource(R.string.intro_ok),
             onClick = onDismiss,
-            style = PvotDialogActionStyle.Primary
+            style = PvotDialogActionStyle.Primary,
         )
     }
 }

@@ -17,8 +17,8 @@ import org.prauga.equalizer.R
 /**
  * Where media is most likely playing, as a string resource, kept current as devices come and go.
  *
- * Android does not name the active media route on every supported version, so this picks the
- * device media would normally prefer: Bluetooth, then USB, then wired, then the speaker.
+ * Android does not name the active media route on every supported version, so this picks the device
+ * media would normally prefer: Bluetooth, then USB, then wired, then the speaker.
  */
 @Composable
 @StringRes
@@ -27,15 +27,16 @@ fun rememberOutputRoute(): Int {
     val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
     var route by remember { mutableIntStateOf(currentRoute(audio)) }
     DisposableEffect(audio) {
-        val callback = object : AudioDeviceCallback() {
-            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
-                route = currentRoute(audio)
-            }
+        val callback =
+            object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                    route = currentRoute(audio)
+                }
 
-            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
-                route = currentRoute(audio)
+                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                    route = currentRoute(audio)
+                }
             }
-        }
         audio?.registerAudioDeviceCallback(callback, null)
         onDispose { audio?.unregisterAudioDeviceCallback(callback) }
     }
@@ -55,10 +56,11 @@ private fun currentRoute(audio: AudioManager?): Int {
 
 // Older releases never report the LE audio types, so listing them there is harmless.
 @SuppressLint("InlinedApi")
-private val BLUETOOTH = setOf(
-    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-    AudioDeviceInfo.TYPE_BLE_HEADSET,
-    AudioDeviceInfo.TYPE_BLE_SPEAKER
-)
+private val BLUETOOTH =
+    setOf(
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        AudioDeviceInfo.TYPE_BLE_HEADSET,
+        AudioDeviceInfo.TYPE_BLE_SPEAKER,
+    )
 private val USB = setOf(AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE)
 private val WIRED = setOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET)

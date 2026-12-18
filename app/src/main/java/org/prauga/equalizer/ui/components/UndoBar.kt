@@ -26,30 +26,30 @@ import org.prauga.equalizer.R
 fun UndoBar(
     message: String,
     onUndo: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
         color = colors.surfaceVariant,
-        contentColor = colors.onSurface
+        contentColor = colors.onSurface,
     ) {
         Row(
             modifier = Modifier.padding(start = PvotSpacing.L, end = PvotSpacing.S),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurface
+                color = colors.onSurface,
             )
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onUndo) {
                 Text(
                     text = stringResource(R.string.action_undo),
                     style = MaterialTheme.typography.labelLarge,
-                    color = colors.primary
+                    color = colors.primary,
                 )
             }
         }

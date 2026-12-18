@@ -1,8 +1,6 @@
 package org.prauga.equalizer.ui.components
 
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +27,7 @@ fun ValueEntryDialog(
     initial: Double,
     range: ClosedFloatingPointRange<Double>,
     onDismiss: () -> Unit,
-    onConfirm: (Double) -> Unit
+    onConfirm: (Double) -> Unit,
 ) {
     var text by remember { mutableStateOf(String.format(Locale.US, "%.1f", initial)) }
     val parsed = text.trim().replace(',', '.').toDoubleOrNull()
@@ -44,26 +42,27 @@ fun ValueEntryDialog(
                 value = text,
                 onValueChange = { text = it },
                 label = stringResource(R.string.value_entry_label),
-                supportingText = stringResource(
-                    R.string.value_entry_range,
-                    String.format(Locale.US, "%.1f", range.start),
-                    String.format(Locale.US, "%.1f", range.endInclusive)
-                ),
+                supportingText =
+                    stringResource(
+                        R.string.value_entry_range,
+                        String.format(Locale.US, "%.1f", range.start),
+                        String.format(Locale.US, "%.1f", range.endInclusive),
+                    ),
                 isError = !valid,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
-        }
+        },
     ) {
         PvotDialogAction(
             label = stringResource(R.string.presets_action_cancel),
-            onClick = onDismiss
+            onClick = onDismiss,
         )
         PvotDialogAction(
             label = stringResource(R.string.value_entry_apply),
             onClick = { parsed?.let(onConfirm) },
             style = PvotDialogActionStyle.Primary,
-            enabled = valid
+            enabled = valid,
         )
     }
 }

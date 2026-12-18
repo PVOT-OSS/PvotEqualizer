@@ -21,7 +21,7 @@ data class EngineStatus(
     val attachedPackages: List<String> = emptyList(),
     val failure: String? = null,
     val global: Boolean = false,
-    val bypassed: Boolean = false
+    val bypassed: Boolean = false,
 )
 
 /**

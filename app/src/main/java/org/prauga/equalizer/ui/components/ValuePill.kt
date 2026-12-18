@@ -26,18 +26,19 @@ import com.prauga.pvot.designsystem.theme.PvotSpacing
 fun ValuePill(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = modifier
-            .clip(PvotShapes.Small)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .background(colors.primary.copy(alpha = 0.14f), PvotShapes.Small)
-            .padding(horizontal = PvotSpacing.M, vertical = PvotSpacing.XS + 2.dp),
-        contentAlignment = Alignment.Center
+        modifier =
+            modifier
+                .clip(PvotShapes.Small)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .background(colors.primary.copy(alpha = 0.14f), PvotShapes.Small)
+                .padding(horizontal = PvotSpacing.M, vertical = PvotSpacing.XS + 2.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             color = colors.primary,
-            maxLines = 1
+            maxLines = 1,
         )
     }
 }

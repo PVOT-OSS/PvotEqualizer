@@ -54,24 +54,28 @@ class EqStateStore @Inject constructor(@ApplicationContext context: Context) {
             val gains = json.optJSONObject("gains")
             EqBands.profile(mode, preamp).let { flat ->
                 flat.copy(
-                    bands = flat.bands.map { band ->
-                        band.copy(
-                            gainDb = gains?.optDouble(band.frequencyHz.toString(), 0.0) ?: 0.0
-                        )
-                    }
+                    bands =
+                        flat.bands.map { band ->
+                            band.copy(
+                                gainDb = gains?.optDouble(band.frequencyHz.toString(), 0.0) ?: 0.0
+                            )
+                        }
                 )
             }
-        }.getOrElse { EqBands.profile(mode) }
+        }
+            .getOrElse { EqBands.profile(mode) }
     }
 
     fun saveProfile(profile: EqProfile, mode: EqMode) {
-        val gains = JSONObject().apply {
-            profile.bands.forEach { put(it.frequencyHz.toString(), it.gainDb) }
-        }
-        val json = JSONObject().apply {
-            put("preamp", profile.preampDb)
-            put("gains", gains)
-        }
+        val gains =
+            JSONObject().apply {
+                profile.bands.forEach { put(it.frequencyHz.toString(), it.gainDb) }
+            }
+        val json =
+            JSONObject().apply {
+                put("preamp", profile.preampDb)
+                put("gains", gains)
+            }
         prefs.edit { putString(profileKey(mode), json.toString()) }
     }
 
@@ -82,13 +86,15 @@ class EqStateStore @Inject constructor(@ApplicationContext context: Context) {
             (0 until array.length()).mapNotNull { index ->
                 array.optJSONObject(index)?.let(PresetJson::decode)
             }
-        }.getOrElse { emptyList() }
+        }
+            .getOrElse { emptyList() }
     }
 
     fun savePresets(presets: List<Preset>) {
-        val array = JSONArray().apply {
-            presets.forEach { preset -> put(PresetJson.encode(preset)) }
-        }
+        val array =
+            JSONArray().apply {
+                presets.forEach { preset -> put(PresetJson.encode(preset)) }
+            }
         prefs.edit { putString(KEY_PRESETS, array.toString()) }
     }
 

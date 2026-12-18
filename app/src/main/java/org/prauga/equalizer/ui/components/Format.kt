@@ -15,10 +15,11 @@ internal fun formatDb(db: Double): String {
 internal fun formatFrequency(hz: Double): String {
     val kilo = hz >= 1_000.0
     val value = if (kilo) hz / 1_000.0 else hz
-    val number = if (value == value.toLong().toDouble()) {
-        value.toLong().toString()
-    } else {
-        String.format(Locale.US, "%.1f", value)
-    }
+    val number =
+        if (value == value.toLong().toDouble()) {
+            value.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.1f", value)
+        }
     return if (kilo) "$number kHz" else "$number Hz"
 }
