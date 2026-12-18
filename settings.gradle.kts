@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -11,6 +12,7 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -20,9 +22,14 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PvotEqualizer"
+
 include(":app")
+
 include(":core:model")
+
 include(":core:dsp")
+
+include(":quality:konsist")
 
 // PvotLib builds from the submodule with its own build-logic and version catalog;
 // com.prauga.pvot:design-system resolves to its :design-system project.
