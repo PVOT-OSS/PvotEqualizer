@@ -1,6 +1,5 @@
 package org.prauga.equalizer.audio
 
-import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,9 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.media.audiofx.AudioEffect
-import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -26,7 +23,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.prauga.equalizer.MainActivity
 import org.prauga.equalizer.R
-import org.prauga.equalizer.data.EqStateStore
+import timber.log.Timber
 
 /**
  * Keeps the equalizer alive while the app is in the background, and listens for music apps telling
@@ -42,8 +39,6 @@ import org.prauga.equalizer.data.EqStateStore
 class EqService : Service() {
 
     @Inject lateinit var engine: AudioEngine
-
-    @Inject lateinit var stateStore: EqStateStore
 
     @Inject lateinit var equalizer: EqController
 
@@ -62,17 +57,10 @@ class EqService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_TURN_OFF -> {
-                // Persist first: otherwise the app would switch itself back on the next launch.
-                stateStore.savePowerOn(false)
-                equalizer.setEnabled(false)
-            }
-            ACTION_TURN_ON -> {
-                stateStore.savePowerOn(true)
-                equalizer.setEnabled(true)
-            }
-            ACTION_BYPASS -> engine.setBypassed(true)
-            ACTION_RESUME -> engine.setBypassed(false)
+            ACTION_TURN_OFF -> equalizer.setEnabled(false)
+            ACTION_TURN_ON -> equalizer.setEnabled(true)
+            ACTION_BYPASS -> equalizer.setBypassed(true)
+            ACTION_RESUME -> equalizer.setBypassed(false)
         }
         return START_STICKY
     }
@@ -80,7 +68,7 @@ class EqService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        sessionReceiver?.let { runCatching { unregisterReceiver(it) } }
+        sessionReceiver?.let(::unregisterReceiver)
         sessionReceiver = null
         scope.cancel()
         super.onDestroy()
@@ -173,19 +161,11 @@ class EqService : Service() {
     private fun updateNotification(status: EngineStatus) {
         // Without the notification permission the service still runs; the notification is simply
         // not shown, so there is nothing to report.
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
+        if (!NotificationAccess.granted(this)) return
         try {
             NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(status))
-        } catch (_: SecurityException) {
-            // The grant was revoked between the check and the call.
+        } catch (error: SecurityException) {
+            Timber.i(error, "notification permission revoked before posting")
         }
     }
 
@@ -222,7 +202,6 @@ class EqService : Service() {
                 .createNotificationChannel(channel)
         }
 
-        /** The intent that starts this service. */
         fun intent(context: Context): Intent = Intent(context, EqService::class.java)
     }
 }

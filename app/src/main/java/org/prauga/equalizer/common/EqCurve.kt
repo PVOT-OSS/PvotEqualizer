@@ -1,0 +1,191 @@
+package org.prauga.equalizer.common
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import org.prauga.equalizer.R
+import org.prauga.equalizer.core.dsp.DEFAULT_SAMPLE_RATE_HZ
+import org.prauga.equalizer.core.dsp.ProfileResponse
+import org.prauga.equalizer.core.model.EqProfile
+import org.prauga.equalizer.core.model.ParametricBand
+
+/**
+ * The equalizer as one control: the curve and its faders are the same drawing.
+ *
+ * Each band is a vertical track at its fixed frequency, with a handle on the curve and its gain
+ * printed above. Dragging a handle moves only its band's gain, so there is nothing else to get
+ * wrong while dragging. Holding a handle resets its band. A screen reader gets the same through
+ * custom actions: select each band, and reset the selected one.
+ *
+ * @param onTargetGain Called continuously while a handle is dragged
+ * @param height How tall the plot is; the screen decides so it fits the device
+ */
+@Composable
+fun EqCurve(
+    profile: EqProfile,
+    selectedBandId: Int?,
+    onSelectBand: (Int) -> Unit,
+    onTargetGain: (id: Int, gainDb: Double) -> Unit,
+    onResetBand: (Int) -> Unit,
+    height: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val style = rememberCurveStyle()
+    val response = remember(profile) { ProfileResponse(profile, DEFAULT_SAMPLE_RATE_HZ) }
+    val heard = remember(response) { profile.bands.map { response.dbAt(it.frequencyHz) } }
+    val selectedIndex = profile.bands.indexOfFirst { it.id == selectedBandId }.coerceAtLeast(0)
+    val selected = profile.bands[selectedIndex]
+    val bands =
+        CurveBands(
+            frequencies = profile.bands.map { it.frequencyHz },
+            heardDb = heard,
+            gainLabels = heard.map { formatDecimal(it) },
+            frequencyLabels = profile.bands.map { axisFrequencyLabel(it.frequencyHz) },
+            selected = selectedIndex,
+        )
+    val dbLabels = CurveGeometry.DB_LINES.map { if (it > 0) "+${it.toInt()}" else "${it.toInt()}" }
+    val accessibility = curveAccessibility(profile, response, selected)
+
+    // Keys must stay stable: touching a handle selects a band, which recomposes the control, and a
+    // restarted gesture handler would cancel the drag that just began.
+    val liveBands by rememberUpdatedState(profile.bands)
+    val selectBand by rememberUpdatedState(onSelectBand)
+    val changeGain by rememberUpdatedState(onTargetGain)
+    val resetBand by rememberUpdatedState(onResetBand)
+
+    Canvas(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(height)
+                .semantics {
+                    contentDescription = accessibility.description
+                    customActions =
+                        profile.bands.mapIndexed { index, band ->
+                            CustomAccessibilityAction(accessibility.selectLabels[index]) {
+                                selectBand(band.id)
+                                true
+                            }
+                        } +
+                            CustomAccessibilityAction(accessibility.resetLabel) {
+                                resetBand(selected.id)
+                                true
+                            }
+                }
+                .pointerInput(Unit) {
+                    bandGestures(
+                        bands = { liveBands },
+                        select = { selectBand(it) },
+                        change = { id, db -> changeGain(id, db) },
+                        reset = { resetBand(it) },
+                    )
+                }
+    ) {
+        drawCurve(response, bands, dbLabels, style)
+    }
+}
+
+private class CurveAccessibility(
+    val description: String,
+    val selectLabels: List<String>,
+    val resetLabel: String,
+)
+
+@Composable
+private fun rememberCurveStyle(): CurveStyle {
+    val colors = MaterialTheme.colorScheme
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall
+    return remember(colors, measurer, labelStyle) {
+        CurveStyle(
+            colors = colors,
+            measurer = measurer,
+            label = labelStyle.copy(color = colors.onSurfaceVariant),
+            selectedLabel = labelStyle.copy(color = colors.primary),
+        )
+    }
+}
+
+@Composable
+private fun curveAccessibility(
+    profile: EqProfile,
+    response: ProfileResponse,
+    selected: ParametricBand,
+): CurveAccessibility {
+    val bands = profile.bands
+    val summaries = bands.map { band ->
+        stringResource(
+            R.string.cd_curve_band,
+            frequencyLabel(band.frequencyHz),
+            formatDb(response.dbAt(band.frequencyHz)),
+        )
+    }
+    return CurveAccessibility(
+        description =
+            stringResource(
+                R.string.cd_curve,
+                frequencyLabel(selected.frequencyHz),
+                summaries.joinToString(),
+            ),
+        selectLabels =
+            bands.map {
+                stringResource(R.string.action_select_band, frequencyLabel(it.frequencyHz))
+            },
+        resetLabel =
+            stringResource(R.string.action_reset_band, frequencyLabel(selected.frequencyHz)),
+    )
+}
+
+/** Touching a band selects it; holding still resets it, moving drags its gain. */
+private suspend fun PointerInputScope.bandGestures(
+    bands: () -> List<ParametricBand>,
+    select: (Int) -> Unit,
+    change: (Int, Double) -> Unit,
+    reset: (Int) -> Unit,
+) {
+    awaitEachGesture {
+        // Read the size at use time, not when the handler is installed: layout may not have run
+        // then, and a stale size shifts every drag off the finger.
+        val geometry = CurveGeometry(size.width.toFloat(), size.height.toFloat(), this)
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val band = geometry.bandAt(down.position.x, bands()) ?: return@awaitEachGesture
+        select(band.id)
+        down.consume()
+
+        val held = awaitLongPressOrCancellation(down.id)
+        if (held != null) {
+            reset(band.id)
+            held.consume()
+            return@awaitEachGesture
+        }
+
+        var pointer = currentEvent.changes.firstOrNull { it.id == down.id }
+        while (pointer != null && !pointer.changedToUpIgnoreConsumed()) {
+            if (pointer.positionChanged()) {
+                change(band.id, geometry.dbAt(pointer.position.y))
+                pointer.consume()
+            }
+            pointer = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+        }
+    }
+}

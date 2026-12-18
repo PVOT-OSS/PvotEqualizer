@@ -1,19 +1,17 @@
 package org.prauga.equalizer.audio
 
-import android.Manifest
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.prauga.equalizer.R
-import org.prauga.equalizer.data.EqStateStore
+import org.prauga.equalizer.common.ApplicationScope
 import timber.log.Timber
 
 /**
@@ -25,18 +23,24 @@ import timber.log.Timber
 @AndroidEntryPoint
 class BootReceiver : BroadcastReceiver() {
 
-    @Inject lateinit var stateStore: EqStateStore
+    @Inject lateinit var equalizer: EqController
+
+    @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        if (!stateStore.loadPowerOn()) return
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED
-        ) {
+        val pending = goAsync()
+        scope.launch {
+            try {
+                if (equalizer.wasOn()) offerTurnOn(context)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private fun offerTurnOn(context: Context) {
+        if (!NotificationAccess.granted(context)) {
             Timber.i("equalizer was on before restart; no notification permission to offer it")
             return
         }
@@ -63,6 +67,8 @@ class BootReceiver : BroadcastReceiver() {
             Timber.i(error, "notification permission revoked before posting")
         }
     }
-}
 
-private const val BOOT_NOTIFICATION_ID = 2
+    private companion object {
+        const val BOOT_NOTIFICATION_ID = 2
+    }
+}

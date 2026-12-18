@@ -17,15 +17,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.prauga.equalizer.MainActivity
 import org.prauga.equalizer.R
-import org.prauga.equalizer.data.EqStateStore
 import timber.log.Timber
 
 @AndroidEntryPoint
 class EqTileService : TileService() {
-
-    @Inject lateinit var engine: AudioEngine
-
-    @Inject lateinit var stateStore: EqStateStore
 
     @Inject lateinit var equalizer: EqController
 
@@ -36,7 +31,7 @@ class EqTileService : TileService() {
         super.onStartListening()
         listening?.cancel()
         listening = scope.launch {
-            engine.status.collect { render(it.enabled) }
+            equalizer.status.collect { render(it.enabled) }
         }
     }
 
@@ -48,8 +43,7 @@ class EqTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val turnOn = !engine.status.value.enabled
-        stateStore.savePowerOn(turnOn)
+        val turnOn = !equalizer.status.value.enabled
         if (!turnOn) {
             equalizer.setEnabled(false)
             render(false)
@@ -59,7 +53,7 @@ class EqTileService : TileService() {
             equalizer.setEnabled(true)
             render(true)
         } catch (error: IllegalStateException) {
-            // Android 12+ may refuse a foreground service started from a tile. The power flag is
+            // Android 12+ may refuse a foreground service started from a tile. The choice is
             // already saved, so the app turns the equalizer on as it opens.
             if (
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&

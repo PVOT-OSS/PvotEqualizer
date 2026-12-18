@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">Equalizer</string>
 
-    <!-- Navigation tabs -->
     <string name="tab_equalizer">Equalizer</string>
     <string name="tab_presets">Presets</string>
     <string name="tab_settings">Settings</string>
@@ -9,7 +8,6 @@
     <string name="cd_presets">Presets</string>
     <string name="cd_settings">Settings</string>
 
-    <!-- Equalizer -->
     <string name="eq_title">Equalizer</string>
     <string name="eq_power_off">Applies to apps that share their audio session with the system.</string>
     <string name="eq_power_waiting">No audio session yet. Start music in an app that shares its session.</string>
@@ -41,7 +39,6 @@
     <string name="intro_ok">Got it</string>
     <string name="eq_reset">Reset</string>
 
-    <!-- The ongoing notification the foreground service needs -->
     <string name="engine_notification_channel">Equalizer</string>
     <string name="engine_notification_channel_description">Shows while the equalizer is running.</string>
     <string name="engine_action_turn_off">Turn off</string>
@@ -56,14 +53,10 @@
     <string name="engine_notification_failed">Unavailable. %1$s</string>
     <string name="engine_notification_global">Equalizing all audio (experimental)</string>
 
-    <string name="engine_failure_attach">This device refused to equalize this output.</string>
-    <string name="engine_failure_curve">The audio engine did not accept the curve.</string>
-    <string name="engine_failure_bypass">The audio engine did not accept bypass.</string>
     <string name="tile_label">Equalizer</string>
     <string name="tile_on">On</string>
     <string name="tile_off">Off</string>
 
-    <!-- Presets -->
     <string name="action_undo">Undo</string>
     <string name="undo_preset_deleted">Preset deleted</string>
     <string name="undo_preset_applied">Preset applied</string>
@@ -75,7 +68,6 @@
     <string name="value_entry_band">%1$s gain</string>
     <string name="eq_clipping">Clipping %1$s dB</string>
     <string name="eq_auto_preamp">Auto</string>
-    <string name="action_enter_value">Enter an exact value</string>
     <string name="presets_title">Presets</string>
     <string name="presets_save">Save preset</string>
     <string name="presets_section_builtin">Built in</string>
@@ -119,7 +111,6 @@
     <string name="preset_treble">Treble</string>
     <string name="presets_empty">No presets yet. Saved curves will appear here.</string>
 
-    <!-- Settings -->
     <string name="settings_section_engine">Engine</string>
     <string name="settings_engine_title">Audio engine</string>
     <string name="settings_engine_value_off">Off</string>
@@ -136,6 +127,18 @@
     <string name="settings_glass_subtitle">Bends and refracts what is behind the navigation bar. Off gives a lighter frosted look.</string>
     <string name="settings_section_about">About</string>
     <string name="settings_version_title">Version</string>
+
+    <string name="engine_failure_attach">This device refused to equalize this output.</string>
+    <string name="engine_failure_curve">The audio engine did not accept the curve.</string>
+    <string name="engine_failure_bypass">The audio engine did not accept bypass.</string>
+    <string name="unit_hz">%1$s Hz</string>
+    <string name="unit_khz">%1$s kHz</string>
+    <string name="unit_khz_short">%1$sk</string>
+    <string name="action_enter_value">Enter an exact value</string>
+    <string name="presets_imported_name">Imported curve</string>
+    <string name="presets_importing">Importing…</string>
+    <string name="presets_import_unreadable">The file could not be opened or read.</string>
+    <string name="presets_import_too_large">That file is too large to be a preset.</string>
 
     <plurals name="settings_engine_sessions">
         <item quantity="one">%1$d session</item>
