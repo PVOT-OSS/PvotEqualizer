@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotSectionHeader
@@ -151,6 +153,7 @@ private fun engineSubtitle(status: EngineStatus): String =
             )
     }
 
+/** One switch, with the whole card as its touch target and its title as its label. */
 @Composable
 private fun SwitchCard(
     title: String,
@@ -159,9 +162,16 @@ private fun SwitchCard(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PvotCard(modifier = modifier, onClick = { onCheckedChange(!checked) }) {
+    PvotCard(modifier = modifier) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(PvotSpacing.L),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .toggleable(
+                        value = checked,
+                        role = Role.Switch,
+                        onValueChange = onCheckedChange,
+                    )
+                    .padding(PvotSpacing.L),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PvotSpacing.L),
         ) {
@@ -178,7 +188,7 @@ private fun SwitchCard(
                     modifier = Modifier.padding(top = PvotSpacing.XS),
                 )
             }
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+            Switch(checked = checked, onCheckedChange = null)
         }
     }
 }
