@@ -3,7 +3,6 @@ package org.prauga.equalizer.ui.screens.equalizer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,7 +17,6 @@ import org.prauga.equalizer.audio.EqController
 import org.prauga.equalizer.audio.PreviewPlayer
 import org.prauga.equalizer.core.dsp.DpBandFit
 import org.prauga.equalizer.core.dsp.withTargetGain
-import org.prauga.equalizer.core.model.EqBands
 import org.prauga.equalizer.core.model.EqMode
 import org.prauga.equalizer.core.model.EqProfile
 import org.prauga.equalizer.core.model.Preset
@@ -139,25 +137,6 @@ constructor(
         _undoAction.value = action
     }
 
-    fun setGain(id: Int, gainDb: Double) {
-        _activePresetName.value = null
-        update { current ->
-            current.copy(
-                bands =
-                    current.bands.map { band ->
-                        if (band.id == id) {
-                            band.copy(
-                                gainDb =
-                                    gainDb.coerceIn(EqProfile.MIN_GAIN_DB, EqProfile.MAX_GAIN_DB)
-                            )
-                        } else {
-                            band
-                        }
-                    }
-            )
-        }
-    }
-
     fun setPreamp(preampDb: Double) {
         _activePresetName.value = null
         update {
@@ -201,14 +180,6 @@ constructor(
             _selectedBandId.value = restored.bands.first().id
         }
         commit(restored)
-    }
-
-    fun resetToFlat() {
-        rememberUndo(UndoAction.CURVE_RESET)
-        _activePresetName.value = null
-        val flat = EqBands.profile(mode)
-        _selectedBandId.value = flat.bands.first().id
-        commit(flat)
     }
 
     fun applyPreset(preset: Preset) {
@@ -293,21 +264,6 @@ constructor(
         persist(_presets.value.filterNot { it.id == id })
     }
 
-    /** Saves a built-in curve as an editable preset, so it can be tweaked and kept. */
-    fun saveBuiltInAsPreset(name: String, preampDb: Double, gainAt: (Double) -> Double) {
-        val gains = _profile.value.bands.map { it.frequencyHz to gainAt(it.frequencyHz) }
-        persist(
-            _presets.value +
-                Preset(
-                    id = UUID.randomUUID().toString(),
-                    name = name,
-                    mode = mode,
-                    preampDb = preampDb,
-                    gains = gains.filter { it.second != 0.0 }.toMap(),
-                )
-        )
-    }
-
     private fun persist(presets: List<Preset>) {
         _presets.value = presets
         store.savePresets(presets)
@@ -329,7 +285,6 @@ constructor(
     /** What the last destructive change was, so the UI can name it in the undo bar. */
     enum class UndoAction {
         PRESET_DELETED,
-        CURVE_RESET,
         PRESET_APPLIED,
         BAND_RESET,
     }

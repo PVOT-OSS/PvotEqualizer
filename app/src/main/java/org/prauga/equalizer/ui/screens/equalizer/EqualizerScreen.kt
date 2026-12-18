@@ -530,7 +530,6 @@ private data class ValueTarget(val bandId: Int?)
 private fun undoMessage(action: EqualizerViewModel.UndoAction): Int =
     when (action) {
         EqualizerViewModel.UndoAction.PRESET_DELETED -> R.string.undo_preset_deleted
-        EqualizerViewModel.UndoAction.CURVE_RESET -> R.string.undo_curve_reset
         EqualizerViewModel.UndoAction.PRESET_APPLIED -> R.string.undo_preset_applied
         EqualizerViewModel.UndoAction.BAND_RESET -> R.string.undo_band_reset
     }

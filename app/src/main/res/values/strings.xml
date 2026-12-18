@@ -63,7 +63,6 @@
     <!-- Presets -->
     <string name="action_undo">Undo</string>
     <string name="undo_preset_deleted">Preset deleted</string>
-    <string name="undo_curve_reset">Curve reset to flat</string>
     <string name="undo_preset_applied">Preset applied</string>
     <string name="undo_band_reset">Band reset to 0 dB</string>
     <string name="value_entry_label">Gain in dB</string>
