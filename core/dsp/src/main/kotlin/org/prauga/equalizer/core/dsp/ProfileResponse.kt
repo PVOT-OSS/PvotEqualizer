@@ -2,6 +2,8 @@ package org.prauga.equalizer.core.dsp
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.sin
 import org.prauga.equalizer.core.model.EqProfile
 
@@ -11,7 +13,6 @@ import org.prauga.equalizer.core.model.EqProfile
  * This is what the curve on screen is drawn from. It is deliberately independent of any engine, so
  * the picture does not depend on how well the engine can reproduce it.
  *
- * @param profile The profile to evaluate
  * @param sampleRateHz Sample rate the filters are designed at; the response is a function of it
  */
 class ProfileResponse(
@@ -41,7 +42,7 @@ class ProfileResponse(
      */
     fun curve(frequencies: DoubleArray): DoubleArray {
         val result = DoubleArray(frequencies.size)
-        val nyquist = sampleRateHz * 0.5
+        val nyquist = sampleRateHz / 2.0
         for (index in frequencies.indices) {
             val w = 2.0 * PI * frequencies[index].coerceIn(0.0, nyquist) / sampleRateHz
             val cosW = cos(w)
@@ -54,4 +55,21 @@ class ProfileResponse(
         }
         return result
     }
+
+    /**
+     * The loudest point of the response across the audible range, in decibels. The response
+     * includes the preamp, so anything above 0 dB here is what would clip.
+     */
+    fun peakDb(samples: Int = PEAK_SAMPLES): Double {
+        val span = ln(AUDIBLE_MAX_HZ / AUDIBLE_MIN_HZ)
+        val frequencies = DoubleArray(samples) { AUDIBLE_MIN_HZ * exp(span * it / (samples - 1)) }
+        return curve(frequencies).max()
+    }
 }
+
+/** The sample rate curves are designed, drawn and fitted at. */
+const val DEFAULT_SAMPLE_RATE_HZ: Double = 48_000.0
+
+private const val AUDIBLE_MIN_HZ = 20.0
+private const val AUDIBLE_MAX_HZ = 20_000.0
+private const val PEAK_SAMPLES = 200
