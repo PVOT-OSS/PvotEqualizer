@@ -5,5 +5,5 @@ sealed interface SettingsEvent {
 
     data class SetAdvancedMode(val enabled: Boolean) : SettingsEvent
 
-    data class SetLiquidGlass(val enabled: Boolean) : SettingsEvent
+    data class SetGlassIntensity(val intensity: Float) : SettingsEvent
 }

@@ -6,7 +6,6 @@ import androidx.compose.ui.unit.dp
 object EqDimens {
     val IconSize = 18.dp
     val BandDotSize = 9.dp
-    val CardBorder = 1.dp
 
     /** Lifts an undo bar clear of the floating navigation bar. */
     val UndoBarBottomOffset = 108.dp

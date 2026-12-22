@@ -41,18 +41,16 @@ fun ValuePill(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)
     Box(modifier = touchable, contentAlignment = Alignment.Center) {
         Box(
             modifier =
-                Modifier.background(colors.primary.copy(alpha = FILL_ALPHA), PvotShapes.Small)
+                Modifier.background(colors.primaryContainer, PvotShapes.Small)
                     .padding(horizontal = PvotSpacing.M, vertical = PvotSpacing.XS),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.primary,
+                color = colors.onPrimaryContainer,
                 maxLines = 1,
             )
         }
     }
 }
-
-private const val FILL_ALPHA = 0.14f

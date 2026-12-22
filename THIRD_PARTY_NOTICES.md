@@ -1,10 +1,17 @@
 # Third-party notices
 
-## Tabler Icons
+## Phosphor Icons
 
-The icons in `app/src/main/res/drawable/` (`ic_equalizer.xml`, `ic_presets.xml`, `ic_settings.xml`)
-are converted from [Tabler Icons](https://tabler.io/icons), Copyright (c) 2020-2026 Paweł Kuna,
-MIT License. The license text is in `LICENSES/MIT.txt`.
+The icons in `app/src/main/res/drawable/ic_*.xml` (other than the launcher icon) are converted from
+[Phosphor Icons](https://phosphoricons.com), Copyright (c) 2023 Phosphor Icons, MIT License. The
+license text is in `LICENSES/MIT.txt`.
+
+## Plus Jakarta Sans
+
+The app's typeface comes with the PvotLib design system:
+[Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), Copyright 2020 The Plus Jakarta
+Sans Project Authors, SIL Open Font License 1.1. The license text is in
+`PvotLib/LICENSES/OFL-1.1.txt`.
 
 ## Prior art
 

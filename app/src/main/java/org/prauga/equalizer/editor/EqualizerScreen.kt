@@ -5,12 +5,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,11 +27,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotScreen
-import com.prauga.pvot.designsystem.components.PvotScreenDefaults
 import com.prauga.pvot.designsystem.motion.pvotReveal
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.common.EqDimens
 import org.prauga.equalizer.common.UndoBar
+import org.prauga.equalizer.common.screenPadding
 
 /**
  * The equalizer screen: a header with the power switch, the curve, then the controls for the whole
@@ -96,6 +94,7 @@ private fun EqualizerContent(
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
                         .padding(horizontal = PvotSpacing.L)
+                        .navigationBarsPadding()
                         .padding(bottom = EqDimens.UndoBarBottomOffset)
                         .fillMaxWidth(),
             )
@@ -126,12 +125,7 @@ private fun EqualizerList(
             .coerceIn(EqDimens.CurveMinHeight, EqDimens.CurveMaxHeight)
     PvotScreen(
         modifier = modifier.fillMaxSize(),
-        contentPadding =
-            PvotScreenDefaults.contentPadding(
-                top =
-                    PvotScreenDefaults.TopPadding +
-                        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            ),
+        contentPadding = screenPadding(),
     ) {
         item { EqualizerHeader(state, onEvent, Modifier.fillMaxWidth().pvotReveal(0)) }
         if (state.engine.enabled && !state.notificationsShown) {

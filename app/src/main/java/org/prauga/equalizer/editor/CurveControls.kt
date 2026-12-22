@@ -1,6 +1,5 @@
 package org.prauga.equalizer.editor
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,12 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +20,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.button.PvotButton
+import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.R
@@ -67,13 +66,11 @@ internal fun CurveCard(
                     color = MaterialTheme.colorScheme.error,
                 )
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { onEvent(EqualizerEvent.FixClipping) }) {
-                    Text(
-                        text = stringResource(R.string.eq_auto_preamp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                PvotButton(
+                    text = stringResource(R.string.eq_auto_preamp),
+                    onClick = { onEvent(EqualizerEvent.FixClipping) },
+                    style = PvotButtonStyle.Text,
+                )
             }
         }
     }
@@ -91,7 +88,7 @@ internal fun PresetDropdown(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = PvotShapes.Card,
-        color = colors.onSurface.copy(alpha = DROPDOWN_ALPHA),
+        color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
     ) {
         Row(
@@ -132,12 +129,7 @@ internal fun PreampCard(
     onEnterValue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val outline = MaterialTheme.colorScheme.outline.copy(alpha = OUTLINE_ALPHA)
-    PvotCard(
-        modifier = modifier,
-        shape = PvotShapes.Card,
-        border = BorderStroke(EqDimens.CardBorder, outline),
-    ) {
+    PvotCard(modifier = modifier, shape = PvotShapes.Card) {
         Column(modifier = Modifier.fillMaxWidth().padding(PvotSpacing.L, PvotSpacing.M)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -150,16 +142,13 @@ internal fun PreampCard(
                 )
                 Spacer(Modifier.weight(1f))
                 ValuePill(text = dbLabel(preampDb), onClick = onEnterValue)
-                TextButton(
+                PvotButton(
+                    text = stringResource(R.string.eq_reset),
                     onClick = { onEvent(EqualizerEvent.SetPreamp(0.0)) },
                     modifier = Modifier.padding(start = PvotSpacing.XS),
-                ) {
-                    Text(
-                        text = stringResource(R.string.eq_reset),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                    style = PvotButtonStyle.Text,
+                    enabled = preampDb != 0.0,
+                )
             }
             EqSlider(
                 value = preampDb.toFloat(),
@@ -186,12 +175,7 @@ internal fun BandCard(
     val primary = MaterialTheme.colorScheme.primary
     val band = state.selectedBand
     val bandName = frequencyLabel(band.frequencyHz)
-    PvotCard(
-        modifier = modifier,
-        shape = PvotShapes.Card,
-        colors = CardDefaults.cardColors(containerColor = primary.copy(alpha = TINT_ALPHA)),
-        border = BorderStroke(EqDimens.CardBorder, primary.copy(alpha = BORDER_ALPHA)),
-    ) {
+    PvotCard(modifier = modifier, shape = PvotShapes.Card) {
         Column(modifier = Modifier.fillMaxWidth().padding(PvotSpacing.L, PvotSpacing.M)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -219,7 +203,3 @@ internal fun BandCard(
 
 /** Below this the peak is rounding noise, not clipping anyone could hear. */
 private const val CLIPPING_SHOWN_DB = 0.05
-private const val DROPDOWN_ALPHA = 0.06f
-private const val OUTLINE_ALPHA = 0.16f
-private const val TINT_ALPHA = 0.07f
-private const val BORDER_ALPHA = 0.25f

@@ -38,11 +38,7 @@ constructor(
         scope.launch(disk) {
             _settings.value =
                 AppSettings(
-                    liquidGlass =
-                        prefs.getBoolean(
-                            KEY_LIQUID_GLASS,
-                            PvotGlassDefaults.defaultIntensity() > 0f,
-                        ),
+                    glassIntensity = storedGlassIntensity(),
                     advancedMode = prefs.getBoolean(KEY_ADVANCED_MODE, false),
                     globalMode = prefs.getBoolean(KEY_GLOBAL_MODE, false),
                     introSeen = prefs.getBoolean(KEY_INTRO_SEEN, false),
@@ -50,8 +46,10 @@ constructor(
         }
     }
 
-    fun setLiquidGlass(enabled: Boolean) =
-        change({ it.copy(liquidGlass = enabled) }) { putBoolean(KEY_LIQUID_GLASS, enabled) }
+    fun setGlassIntensity(intensity: Float) =
+        change({ it.copy(glassIntensity = intensity) }) {
+            putFloat(KEY_GLASS_INTENSITY, intensity)
+        }
 
     fun setAdvancedMode(enabled: Boolean) =
         change({ it.copy(advancedMode = enabled) }) { putBoolean(KEY_ADVANCED_MODE, enabled) }
@@ -60,6 +58,17 @@ constructor(
         change({ it.copy(globalMode = enabled) }) { putBoolean(KEY_GLOBAL_MODE, enabled) }
 
     fun markIntroSeen() = change({ it.copy(introSeen = true) }) { putBoolean(KEY_INTRO_SEEN, true) }
+
+    /** An older on/off setting carries over: on is Glass, off is Frosted. */
+    private fun storedGlassIntensity(): Float =
+        when {
+            prefs.contains(KEY_GLASS_INTENSITY) ->
+                prefs.getFloat(KEY_GLASS_INTENSITY, PvotGlassDefaults.defaultIntensity())
+            prefs.contains(KEY_LIQUID_GLASS) ->
+                if (prefs.getBoolean(KEY_LIQUID_GLASS, true)) PvotGlassDefaults.GlassIntensity
+                else PvotGlassDefaults.FrostedIntensity
+            else -> PvotGlassDefaults.defaultIntensity()
+        }
 
     private fun change(
         transform: (AppSettings) -> AppSettings,
@@ -72,6 +81,7 @@ constructor(
     private companion object {
         const val PREFS_NAME = "equalizer_preferences"
         const val KEY_LIQUID_GLASS = "liquid_glass"
+        const val KEY_GLASS_INTENSITY = "glass_intensity"
         const val KEY_ADVANCED_MODE = "advanced_mode"
         const val KEY_GLOBAL_MODE = "global_mode"
         const val KEY_INTRO_SEEN = "intro_seen"

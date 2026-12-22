@@ -168,6 +168,6 @@ private val HaloWidth = 6.dp
 private val RingWidth = 1.5.dp
 private const val MIN_SPAN = 0.0001f
 private const val MIN_FILL_PX = 0.5f
-private const val TRACK_ALPHA = 0.14f
+private const val TRACK_ALPHA = 0.34f
 private const val TICK_ALPHA = 0.45f
 private const val HALO_ALPHA = 0.28f
