@@ -71,6 +71,13 @@ The app is not directed at children and collects no data from anyone, children i
 If the app starts handling data differently, this policy will be updated before that version is
 released, with a new effective date at the top.
 
+## Backups with Pvot Cloud
+
+You can back up the app's data with a backup app that uses the open Pvot Cloud contract, such
+as Pvot Cloud. The app first asks you to allow that backup app, showing its name and certificate;
+after that, the backup app can copy the app's data into its own encrypted backup and put it back
+when you restore. Where that backup is stored is chosen in the backup app.
+
 ## Contact
 
 Questions or concerns: open an issue at <https://github.com/PVOT-OSS/PvotEqualizer/issues> or email
