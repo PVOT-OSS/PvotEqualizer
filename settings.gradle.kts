@@ -18,7 +18,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        mavenLocal { content { includeGroup("org.prauga.cloud") } }
+        maven("https://pvot-oss.github.io/PvotCloud/maven") {
+            content { includeGroup("org.prauga.cloud") }
+        }
     }
 }
 
