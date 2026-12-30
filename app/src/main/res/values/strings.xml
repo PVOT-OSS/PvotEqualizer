@@ -118,6 +118,7 @@
     <string name="settings_engine_value_off">Off</string>
     <string name="settings_engine_value_waiting">Waiting</string>
     <string name="settings_engine_value_failed">Failed</string>
+    <string name="settings_engine_subtitle_idle">DynamicsProcessing, fitted when an app shares a session</string>
     <string name="settings_engine_subtitle_off">Turn the equalizer on to start the engine.</string>
     <string name="settings_global_title">All apps (experimental)</string>
     <string name="settings_global_subtitle">Equalize the whole output instead of only apps that share their audio session. Uses an older Android mechanism that some devices ignore; turn it off if nothing changes.</string>

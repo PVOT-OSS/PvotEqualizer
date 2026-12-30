@@ -172,6 +172,7 @@ private fun engineSubtitle(status: EngineStatus): String {
     return when {
         failure != null -> stringResource(failure.messageRes)
         !status.enabled -> stringResource(R.string.settings_engine_subtitle_off)
+        status.bandCount == 0 -> stringResource(R.string.settings_engine_subtitle_idle)
         else ->
             pluralStringResource(
                 R.plurals.settings_engine_bands,
