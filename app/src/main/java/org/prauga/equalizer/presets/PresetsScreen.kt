@@ -28,7 +28,7 @@ import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.R
 import org.prauga.equalizer.common.EqDimens
-import org.prauga.equalizer.common.UndoBar
+import org.prauga.equalizer.common.UndoSnackbar
 import org.prauga.equalizer.core.model.Preset
 
 /**
@@ -81,17 +81,15 @@ private fun PresetsContent(
             onImport = { overlays.importSheet = true },
             onMore = { overlays.actionsFor = it },
         )
-        state.undo?.let { action ->
-            UndoBar(
-                message = stringResource(action.messageRes),
-                onUndo = { onEvent(PresetsEvent.Undo) },
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .padding(horizontal = PvotSpacing.L)
-                        .padding(bottom = EqDimens.UndoBarBottomOffset)
-                        .fillMaxWidth(),
-            )
-        }
+        UndoSnackbar(
+            action = state.undo,
+            onUndo = { onEvent(PresetsEvent.Undo) },
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(horizontal = PvotSpacing.L)
+                    .padding(bottom = EqDimens.UndoBarBottomOffset)
+                    .fillMaxWidth(),
+        )
     }
     Overlays(overlays, onEvent)
     state.editor?.let { PresetCurveEditor(it, onEvent) }

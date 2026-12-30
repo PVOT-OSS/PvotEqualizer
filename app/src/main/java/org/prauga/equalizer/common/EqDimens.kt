@@ -8,7 +8,7 @@ object EqDimens {
     val BandDotSize = 9.dp
     val CardBorder = 1.dp
 
-    /** Lifts an undo bar clear of the floating navigation bar. */
+    /** Lifts the undo snackbar clear of the floating navigation bar. */
     val UndoBarBottomOffset = 108.dp
 
     val CurveMinHeight = 230.dp

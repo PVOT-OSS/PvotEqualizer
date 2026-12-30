@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -33,7 +32,7 @@ import com.prauga.pvot.designsystem.components.PvotScreenDefaults
 import com.prauga.pvot.designsystem.motion.pvotReveal
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.common.EqDimens
-import org.prauga.equalizer.common.UndoBar
+import org.prauga.equalizer.common.UndoSnackbar
 
 /**
  * The equalizer screen: a header with the power switch, the curve, then the controls for the whole
@@ -89,17 +88,15 @@ private fun EqualizerContent(
             onEnterValue = { valueTarget = it },
             onPickPreset = { presetPickerVisible = true },
         )
-        state.undo?.let { action ->
-            UndoBar(
-                message = stringResource(action.messageRes),
-                onUndo = { onEvent(EqualizerEvent.Undo) },
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .padding(horizontal = PvotSpacing.L)
-                        .padding(bottom = EqDimens.UndoBarBottomOffset)
-                        .fillMaxWidth(),
-            )
-        }
+        UndoSnackbar(
+            action = state.undo,
+            onUndo = { onEvent(EqualizerEvent.Undo) },
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(horizontal = PvotSpacing.L)
+                    .padding(bottom = EqDimens.UndoBarBottomOffset)
+                    .fillMaxWidth(),
+        )
     }
 
     if (state.showIntro) IntroDialog(onDismiss = { onEvent(EqualizerEvent.DismissIntro) })
