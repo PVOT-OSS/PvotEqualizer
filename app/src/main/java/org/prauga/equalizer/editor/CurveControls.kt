@@ -1,5 +1,11 @@
 package org.prauga.equalizer.editor
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,12 +23,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.motion.PvotDurations
 import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.equalizer.R
@@ -53,31 +61,55 @@ internal fun CurveCard(
             height = curveHeight,
             modifier = Modifier.padding(horizontal = PvotSpacing.XS, vertical = PvotSpacing.M),
         )
-        if (state.clippingDb > CLIPPING_SHOWN_DB) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(horizontal = PvotSpacing.L)
-                        .padding(bottom = PvotSpacing.M),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+        ClippingRow(state.clippingDb, onEvent)
+    }
+}
+
+/**
+ * How far the curve clips and a way to fix it, expanding in and out as clipping comes and goes.
+ * While it collapses it keeps showing the last amount rather than reading +0.0 dB.
+ */
+@Composable
+private fun ClippingRow(
+    clippingDb: Double,
+    onEvent: (EqualizerEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clipping = clippingDb > CLIPPING_SHOWN_DB
+    val shown = remember { LastShown() }
+    if (clipping) shown.db = clippingDb
+    AnimatedVisibility(
+        visible = clipping,
+        modifier = modifier,
+        enter = expandVertically(tween(PvotDurations.Short)) + fadeIn(tween(PvotDurations.Short)),
+        exit = shrinkVertically(tween(PvotDurations.Short)) + fadeOut(tween(PvotDurations.Short)),
+    ) {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = PvotSpacing.L)
+                    .padding(bottom = PvotSpacing.M),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.eq_clipping, formatDb(shown.db)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { onEvent(EqualizerEvent.FixClipping) }) {
                 Text(
-                    text = stringResource(R.string.eq_clipping, formatDb(state.clippingDb)),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    text = stringResource(R.string.eq_auto_preamp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
                 )
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { onEvent(EqualizerEvent.FixClipping) }) {
-                    Text(
-                        text = stringResource(R.string.eq_auto_preamp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
             }
         }
     }
 }
+
+/** Not state: it only has to be right when the row recomposes for another reason. */
+private class LastShown(var db: Double = 0.0)
 
 /** Opens the preset picker, naming where the curve came from. */
 @Composable

@@ -132,7 +132,9 @@ private fun EqualizerList(
     ) {
         item { EqualizerHeader(state, onEvent, Modifier.fillMaxWidth().pvotReveal(0)) }
         if (state.engine.enabled && !state.notificationsShown) {
-            item { NotificationsOffCard(Modifier.fillMaxWidth().pvotReveal(1)) }
+            item(key = NOTIFICATIONS_KEY) {
+                NotificationsOffCard(Modifier.fillMaxWidth().animateItem().pvotReveal(1))
+            }
         }
         item { CurveCard(state, curveHeight, onEvent, Modifier.fillMaxWidth().pvotReveal(1)) }
         item { PresetDropdown(state.preset, onPickPreset, Modifier.pvotReveal(2)) }
@@ -156,5 +158,6 @@ private fun EqualizerList(
 }
 
 private const val CURVE_HEIGHT_FRACTION = 0.36f
+private const val NOTIFICATIONS_KEY = "notifications"
 private const val REVEAL_PREAMP = 3
 private const val REVEAL_BAND = 4
