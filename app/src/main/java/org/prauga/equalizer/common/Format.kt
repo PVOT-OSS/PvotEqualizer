@@ -1,7 +1,9 @@
 package org.prauga.equalizer.common
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
 import kotlin.math.abs
@@ -32,18 +34,15 @@ fun frequencyNumber(hz: Double, locale: Locale = Locale.getDefault()): String {
 
 @Composable
 @ReadOnlyComposable
-fun frequencyLabel(hz: Double): String =
-    stringResource(if (hz >= KILO) R.string.unit_khz else R.string.unit_hz, frequencyNumber(hz))
+fun frequencyLabel(hz: Double): String = LocalResources.current.frequencyLabel(hz)
+
+/** [hz] with its unit, for code outside composition such as semantics. */
+fun Resources.frequencyLabel(hz: Double): String =
+    getString(if (hz >= KILO) R.string.unit_khz else R.string.unit_hz, frequencyNumber(hz))
 
 /** The short form for the curve's axis, where there is no room for the unit. */
-@Composable
-@ReadOnlyComposable
-fun axisFrequencyLabel(hz: Double): String =
-    if (hz >= KILO) {
-        stringResource(R.string.unit_khz_short, frequencyNumber(hz))
-    } else {
-        frequencyNumber(hz)
-    }
+fun Resources.axisFrequencyLabel(hz: Double): String =
+    if (hz >= KILO) getString(R.string.unit_khz_short, frequencyNumber(hz)) else frequencyNumber(hz)
 
 @Composable
 @ReadOnlyComposable

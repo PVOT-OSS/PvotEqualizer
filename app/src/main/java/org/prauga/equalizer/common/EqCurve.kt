@@ -1,5 +1,6 @@
 package org.prauga.equalizer.common
 
+import android.content.res.Resources
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -16,7 +17,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -51,20 +52,22 @@ fun EqCurve(
     modifier: Modifier = Modifier,
 ) {
     val style = rememberCurveStyle()
+    val resources = LocalResources.current
     val response = remember(profile) { ProfileResponse(profile, DEFAULT_SAMPLE_RATE_HZ) }
     val heard = remember(response) { profile.bands.map { response.dbAt(it.frequencyHz) } }
     val selectedIndex = profile.bands.indexOfFirst { it.id == selectedBandId }.coerceAtLeast(0)
     val selected = profile.bands[selectedIndex]
+    val frequencies = profile.bands.map { it.frequencyHz }
+    val frequencyLabels =
+        remember(frequencies, resources) { frequencies.map(resources::axisFrequencyLabel) }
     val bands =
         CurveBands(
-            frequencies = profile.bands.map { it.frequencyHz },
+            frequencies = frequencies,
             heardDb = heard,
             gainLabels = heard.map { formatDecimal(it) },
-            frequencyLabels = profile.bands.map { axisFrequencyLabel(it.frequencyHz) },
+            frequencyLabels = frequencyLabels,
             selected = selectedIndex,
         )
-    val dbLabels = CurveGeometry.DB_LINES.map { if (it > 0) "+${it.toInt()}" else "${it.toInt()}" }
-    val accessibility = curveAccessibility(profile, response, selected)
 
     // Keys must stay stable: touching a handle selects a band, which recomposes the control, and a
     // restarted gesture handler would cancel the drag that just began.
@@ -78,16 +81,19 @@ fun EqCurve(
             modifier
                 .fillMaxWidth()
                 .height(height)
+                // Built only when an accessibility service reads the tree, not on every frame of
+                // a drag.
                 .semantics {
-                    contentDescription = accessibility.description
+                    val labels = curveAccessibility(resources, profile.bands, heard, selected)
+                    contentDescription = labels.description
                     customActions =
                         profile.bands.mapIndexed { index, band ->
-                            CustomAccessibilityAction(accessibility.selectLabels[index]) {
+                            CustomAccessibilityAction(labels.selectLabels[index]) {
                                 selectBand(band.id)
                                 true
                             }
                         } +
-                            CustomAccessibilityAction(accessibility.resetLabel) {
+                            CustomAccessibilityAction(labels.resetLabel) {
                                 resetBand(selected.id)
                                 true
                             }
@@ -101,7 +107,7 @@ fun EqCurve(
                     )
                 }
     ) {
-        drawCurve(response, bands, dbLabels, style)
+        drawCurve(response, bands, DB_LABELS, style)
     }
 }
 
@@ -114,7 +120,8 @@ private class CurveAccessibility(
 @Composable
 private fun rememberCurveStyle(): CurveStyle {
     val colors = MaterialTheme.colorScheme
-    val measurer = rememberTextMeasurer()
+    // Room for every label on a ten-band curve, so a drag re-lays out only the gains that change.
+    val measurer = rememberTextMeasurer(cacheSize = TEXT_LAYOUT_CACHE)
     val labelStyle = MaterialTheme.typography.labelSmall
     return remember(colors, measurer, labelStyle) {
         CurveStyle(
@@ -126,33 +133,38 @@ private fun rememberCurveStyle(): CurveStyle {
     }
 }
 
-@Composable
 private fun curveAccessibility(
-    profile: EqProfile,
-    response: ProfileResponse,
+    resources: Resources,
+    bands: List<ParametricBand>,
+    heard: List<Double>,
     selected: ParametricBand,
 ): CurveAccessibility {
-    val bands = profile.bands
-    val summaries = bands.map { band ->
-        stringResource(
+    val summaries = bands.mapIndexed { index, band ->
+        resources.getString(
             R.string.cd_curve_band,
-            frequencyLabel(band.frequencyHz),
-            formatDb(response.dbAt(band.frequencyHz)),
+            resources.frequencyLabel(band.frequencyHz),
+            formatDb(heard[index]),
         )
     }
     return CurveAccessibility(
         description =
-            stringResource(
+            resources.getString(
                 R.string.cd_curve,
-                frequencyLabel(selected.frequencyHz),
+                resources.frequencyLabel(selected.frequencyHz),
                 summaries.joinToString(),
             ),
         selectLabels =
             bands.map {
-                stringResource(R.string.action_select_band, frequencyLabel(it.frequencyHz))
+                resources.getString(
+                    R.string.action_select_band,
+                    resources.frequencyLabel(it.frequencyHz),
+                )
             },
         resetLabel =
-            stringResource(R.string.action_reset_band, frequencyLabel(selected.frequencyHz)),
+            resources.getString(
+                R.string.action_reset_band,
+                resources.frequencyLabel(selected.frequencyHz),
+            ),
     )
 }
 
@@ -189,3 +201,7 @@ private suspend fun PointerInputScope.bandGestures(
         }
     }
 }
+
+private val DB_LABELS =
+    CurveGeometry.DB_LINES.map { if (it > 0) "+${it.toInt()}" else "${it.toInt()}" }
+private const val TEXT_LAYOUT_CACHE = 48
