@@ -243,7 +243,8 @@ internal fun BandCard(
                 onValueChange = { onEvent(EqualizerEvent.SetBandGain(band.id, it.toDouble())) },
                 label = stringResource(R.string.value_entry_band, bandName),
                 valueText = dbLabel(state.heardDb),
-                valueRange = EqProfile.MIN_GAIN_DB.toFloat()..EqProfile.MAX_GAIN_DB.toFloat(),
+                valueRange =
+                    state.heardRange.start.toFloat()..state.heardRange.endInclusive.toFloat(),
             )
         }
     }

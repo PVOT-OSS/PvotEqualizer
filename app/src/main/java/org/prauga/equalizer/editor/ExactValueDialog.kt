@@ -31,7 +31,7 @@ internal fun ExactValueDialog(
             ValueEntryDialog(
                 title = stringResource(R.string.value_entry_band, frequencyLabel(band.frequencyHz)),
                 initial = state.heardDb,
-                range = EqProfile.MIN_GAIN_DB..EqProfile.MAX_GAIN_DB,
+                range = state.heardRange,
                 onDismiss = onDismiss,
                 onConfirm = {
                     onEvent(EqualizerEvent.SetBandGain(band.id, it))

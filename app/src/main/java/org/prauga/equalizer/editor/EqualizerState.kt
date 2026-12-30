@@ -10,6 +10,8 @@ import org.prauga.equalizer.curve.UndoAction
 
 /**
  * @param heardDb What is heard at the selected band's frequency, which is where its handle sits
+ * @param heardRange What the selected band can make heard there: its own gain range, shifted by
+ *   what its neighbours and the preamp add at that frequency
  * @param clippingDb How far the curve peaks above full scale; 0 when it does not
  * @param preset The preset the curve came from, until it is edited by hand
  * @param musicPlaying Whether any app is playing music, shared or not; checked only while the
@@ -22,6 +24,7 @@ data class EqualizerState(
     val profile: EqProfile,
     val selectedBand: ParametricBand,
     val heardDb: Double,
+    val heardRange: ClosedFloatingPointRange<Double>,
     val clippingDb: Double,
     val preset: PresetLabel?,
     val presets: List<Preset>,

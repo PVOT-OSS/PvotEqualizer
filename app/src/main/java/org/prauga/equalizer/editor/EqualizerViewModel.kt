@@ -30,6 +30,7 @@ import org.prauga.equalizer.audio.PreviewPlayer
 import org.prauga.equalizer.common.asUiState
 import org.prauga.equalizer.core.dsp.DEFAULT_SAMPLE_RATE_HZ
 import org.prauga.equalizer.core.dsp.ProfileResponse
+import org.prauga.equalizer.core.model.EqProfile
 import org.prauga.equalizer.curve.CurveEdit
 import org.prauga.equalizer.curve.CurveRepository
 import org.prauga.equalizer.curve.CurveSource
@@ -149,11 +150,15 @@ constructor(
         val selected =
             profile.bands.firstOrNull { it.id == editing.selectedBandId } ?: profile.bands.first()
         val response = ProfileResponse(profile, DEFAULT_SAMPLE_RATE_HZ)
+        val heard = response.dbAt(selected.frequencyHz)
         return EqualizerState(
             engine = engine,
             profile = profile,
             selectedBand = selected,
-            heardDb = response.dbAt(selected.frequencyHz),
+            heardDb = heard,
+            heardRange =
+                (EqProfile.MIN_GAIN_DB + heard - selected.gainDb)..(EqProfile.MAX_GAIN_DB + heard -
+                        selected.gainDb),
             clippingDb = response.peakDb().coerceAtLeast(0.0),
             preset = presetLabel(curve),
             presets = curve.presets,
