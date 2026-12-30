@@ -1,5 +1,7 @@
 package org.prauga.equalizer
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,6 +24,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.prauga.pvot.designsystem.effects.pvotGlassBackdrop
 import com.prauga.pvot.designsystem.effects.rememberPvotGlassBackdrop
+import com.prauga.pvot.designsystem.motion.PvotDurations
+import com.prauga.pvot.designsystem.motion.PvotMotion
 import com.prauga.pvot.designsystem.navigation.PvotNavBar
 import com.prauga.pvot.designsystem.navigation.PvotTabItem
 import org.prauga.equalizer.editor.EqualizerScreen
@@ -81,10 +85,16 @@ fun AppShell(modifier: Modifier = Modifier) {
                     .nestedScroll(scrollConnection)
                     .padding(top = innerPadding.calculateTopPadding())
 
-            when (selectedTab) {
-                TAB_PRESETS -> PresetsScreen(screenModifier)
-                TAB_SETTINGS -> SettingsScreen(screenModifier)
-                else -> EqualizerScreen(screenModifier)
+            Crossfade(
+                targetState = selectedTab,
+                animationSpec = tween(PvotDurations.Short, easing = PvotMotion.Settle),
+                label = "tab",
+            ) { tab ->
+                when (tab) {
+                    TAB_PRESETS -> PresetsScreen(screenModifier)
+                    TAB_SETTINGS -> SettingsScreen(screenModifier)
+                    else -> EqualizerScreen(screenModifier)
+                }
             }
         }
     }
