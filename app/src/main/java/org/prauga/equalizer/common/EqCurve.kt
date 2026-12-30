@@ -1,6 +1,8 @@
 package org.prauga.equalizer.common
 
 import android.content.res.Resources
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -24,6 +27,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import com.prauga.pvot.designsystem.motion.PvotDurations
+import com.prauga.pvot.designsystem.motion.PvotMotion
 import org.prauga.equalizer.R
 import org.prauga.equalizer.core.dsp.DEFAULT_SAMPLE_RATE_HZ
 import org.prauga.equalizer.core.dsp.ProfileResponse
@@ -54,20 +59,9 @@ fun EqCurve(
     val style = rememberCurveStyle()
     val resources = LocalResources.current
     val response = remember(profile) { ProfileResponse(profile, DEFAULT_SAMPLE_RATE_HZ) }
-    val heard = remember(response) { profile.bands.map { response.dbAt(it.frequencyHz) } }
-    val selectedIndex = profile.bands.indexOfFirst { it.id == selectedBandId }.coerceAtLeast(0)
-    val selected = profile.bands[selectedIndex]
-    val frequencies = profile.bands.map { it.frequencyHz }
-    val frequencyLabels =
-        remember(frequencies, resources) { frequencies.map(resources::axisFrequencyLabel) }
-    val bands =
-        CurveBands(
-            frequencies = frequencies,
-            heardDb = heard,
-            gainLabels = heard.map { formatDecimal(it) },
-            frequencyLabels = frequencyLabels,
-            selected = selectedIndex,
-        )
+    val scale = rememberCurveScale(response)
+    val bands = curveBands(profile, response, selectedBandId, resources)
+    val selected = profile.bands[bands.selected]
 
     // Keys must stay stable: touching a handle selects a band, which recomposes the control, and a
     // restarted gesture handler would cancel the drag that just began.
@@ -84,7 +78,8 @@ fun EqCurve(
                 // Built only when an accessibility service reads the tree, not on every frame of
                 // a drag.
                 .semantics {
-                    val labels = curveAccessibility(resources, profile.bands, heard, selected)
+                    val labels =
+                        curveAccessibility(resources, profile.bands, bands.heardDb, selected)
                     contentDescription = labels.description
                     customActions =
                         profile.bands.mapIndexed { index, band ->
@@ -101,13 +96,73 @@ fun EqCurve(
                 .pointerInput(Unit) {
                     bandGestures(
                         bands = { liveBands },
+                        displayDb = { scale.displayDb.value.toDouble() },
                         select = { selectBand(it) },
                         change = { id, db -> changeGain(id, db) },
                         reset = { resetBand(it) },
                     )
                 }
     ) {
-        drawCurve(response, bands, DB_LABELS, style)
+        drawCurve(
+            response,
+            bands,
+            CurveGrid(scale.lines, scale.labels, scale.displayDb.value.toDouble()),
+            style,
+        )
+    }
+}
+
+@Composable
+private fun curveBands(
+    profile: EqProfile,
+    response: ProfileResponse,
+    selectedBandId: Int?,
+    resources: Resources,
+): CurveBands {
+    val heard = remember(response) { profile.bands.map { response.dbAt(it.frequencyHz) } }
+    val frequencies = profile.bands.map { it.frequencyHz }
+    val frequencyLabels =
+        remember(frequencies, resources) { frequencies.map(resources::axisFrequencyLabel) }
+    return CurveBands(
+        frequencies = frequencies,
+        heardDb = heard,
+        gainLabels = heard.map { formatDecimal(it) },
+        frequencyLabels = frequencyLabels,
+        selected = profile.bands.indexOfFirst { it.id == selectedBandId }.coerceAtLeast(0),
+    )
+}
+
+/**
+ * How far the plot reaches either side of 0 dB, animated as the curve grows past it or back, and
+ * the lines labelled at that reach. Read [displayDb] in the draw and gesture phases only, so a
+ * rescale redraws without recomposing.
+ */
+private class CurveScale(
+    val displayDb: State<Float>,
+    val lines: List<Double>,
+    val labels: List<String>,
+)
+
+@Composable
+private fun rememberCurveScale(response: ProfileResponse): CurveScale {
+    val target =
+        remember(response) {
+            val extent = response.rangeDb()
+            CurveGeometry.displayRangeFor(maxOf(-extent.start, extent.endInclusive))
+        }
+    val displayDb =
+        animateFloatAsState(
+            targetValue = target.toFloat(),
+            animationSpec = tween(PvotDurations.Medium, easing = PvotMotion.Settle),
+            label = "curveRange",
+        )
+    return remember(target, displayDb) {
+        val lines = CurveGeometry.dbLines(target)
+        CurveScale(
+            displayDb,
+            lines,
+            lines.map { if (it > 0) "+${it.toInt()}" else "${it.toInt()}" },
+        )
     }
 }
 
@@ -171,6 +226,7 @@ private fun curveAccessibility(
 /** Touching a band selects it; holding still resets it, moving drags its gain. */
 private suspend fun PointerInputScope.bandGestures(
     bands: () -> List<ParametricBand>,
+    displayDb: () -> Double,
     select: (Int) -> Unit,
     change: (Int, Double) -> Unit,
     reset: (Int) -> Unit,
@@ -178,7 +234,7 @@ private suspend fun PointerInputScope.bandGestures(
     awaitEachGesture {
         // Read the size at use time, not when the handler is installed: layout may not have run
         // then, and a stale size shifts every drag off the finger.
-        val geometry = CurveGeometry(size.width.toFloat(), size.height.toFloat(), this)
+        val geometry = CurveGeometry(size.width.toFloat(), size.height.toFloat(), this, displayDb())
         val down = awaitFirstDown(requireUnconsumed = false)
         val band = geometry.bandAt(down.position.x, bands()) ?: return@awaitEachGesture
         select(band.id)
@@ -202,6 +258,4 @@ private suspend fun PointerInputScope.bandGestures(
     }
 }
 
-private val DB_LABELS =
-    CurveGeometry.DB_LINES.map { if (it > 0) "+${it.toInt()}" else "${it.toInt()}" }
 private const val TEXT_LAYOUT_CACHE = 48

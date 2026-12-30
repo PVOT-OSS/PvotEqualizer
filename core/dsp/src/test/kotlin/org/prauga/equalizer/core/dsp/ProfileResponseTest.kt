@@ -20,4 +20,23 @@ class ProfileResponseTest {
             flat.copy(bands = flat.bands.map { if (it.id == 5) it.copy(gainDb = 6.0) else it })
         assertEquals(4.0, ProfileResponse(boosted, DEFAULT_SAMPLE_RATE_HZ).peakDb(), 0.1)
     }
+
+    @Test
+    fun `the range spans the deepest cut and the highest boost`() {
+        val flat = EqBands.profile(EqMode.ADVANCED)
+        val shaped =
+            flat.copy(
+                bands =
+                    flat.bands.map {
+                        when (it.id) {
+                            2 -> it.copy(gainDb = 6.0)
+                            7 -> it.copy(gainDb = -9.0)
+                            else -> it
+                        }
+                    }
+            )
+        val range = ProfileResponse(shaped, DEFAULT_SAMPLE_RATE_HZ).rangeDb()
+        assertEquals(-9.0, range.start, 0.2)
+        assertEquals(6.0, range.endInclusive, 0.2)
+    }
 }

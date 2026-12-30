@@ -41,13 +41,16 @@ internal class CurveBands(
     val selected: Int,
 )
 
+/** The plot's horizontal lines and their labels, and how far it reaches either side of 0 dB. */
+internal class CurveGrid(val lines: List<Double>, val labels: List<String>, val displayDb: Double)
+
 internal fun DrawScope.drawCurve(
     response: ProfileResponse,
     bands: CurveBands,
-    dbLabels: List<String>,
+    grid: CurveGrid,
     style: CurveStyle,
 ) {
-    val geometry = CurveGeometry(size.width, size.height, this)
+    val geometry = CurveGeometry(size.width, size.height, this, grid.displayDb)
     val curve = Path()
     for (index in 0..CurveGeometry.SAMPLES) {
         val frequency = geometry.sampleHz(index)
@@ -55,7 +58,7 @@ internal fun DrawScope.drawCurve(
         if (index == 0) curve.moveTo(point.x, point.y) else curve.lineTo(point.x, point.y)
     }
     drawArea(curve, geometry, style.colors)
-    drawGrid(geometry, dbLabels, style)
+    drawGrid(geometry, grid, style)
     drawTracks(geometry, bands, style.colors)
     drawPath(curve, style.colors.primary, style = Stroke(width = CurveStroke.toPx()))
     drawHandles(geometry, bands, style.colors)
@@ -86,8 +89,8 @@ private fun DrawScope.drawArea(curve: Path, geometry: CurveGeometry, colors: Col
     )
 }
 
-private fun DrawScope.drawGrid(geometry: CurveGeometry, dbLabels: List<String>, style: CurveStyle) {
-    CurveGeometry.DB_LINES.forEachIndexed { index, db ->
+private fun DrawScope.drawGrid(geometry: CurveGeometry, grid: CurveGrid, style: CurveStyle) {
+    grid.lines.forEachIndexed { index, db ->
         val y = geometry.y(db)
         drawLine(
             color =
@@ -98,7 +101,7 @@ private fun DrawScope.drawGrid(geometry: CurveGeometry, dbLabels: List<String>, 
             end = Offset(size.width, y),
             strokeWidth = GridStroke.toPx(),
         )
-        val measured = style.measurer.measure(dbLabels[index], style.label)
+        val measured = style.measurer.measure(grid.labels[index], style.label)
         drawText(measured, topLeft = Offset(0f, y - measured.size.height / 2f))
     }
     for (frequency in CurveGeometry.GRID_HZ) {

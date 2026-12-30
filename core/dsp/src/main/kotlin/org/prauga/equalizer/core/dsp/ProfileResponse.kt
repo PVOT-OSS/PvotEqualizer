@@ -60,10 +60,17 @@ class ProfileResponse(
      * The loudest point of the response across the audible range, in decibels. The response
      * includes the preamp, so anything above 0 dB here is what would clip.
      */
-    fun peakDb(samples: Int = PEAK_SAMPLES): Double {
+    fun peakDb(samples: Int = PEAK_SAMPLES): Double = audible(samples).max()
+
+    /** The quietest to the loudest point of the response across the audible range, in decibels. */
+    fun rangeDb(samples: Int = PEAK_SAMPLES): ClosedFloatingPointRange<Double> {
+        val curve = audible(samples)
+        return curve.min()..curve.max()
+    }
+
+    private fun audible(samples: Int): DoubleArray {
         val span = ln(AUDIBLE_MAX_HZ / AUDIBLE_MIN_HZ)
-        val frequencies = DoubleArray(samples) { AUDIBLE_MIN_HZ * exp(span * it / (samples - 1)) }
-        return curve(frequencies).max()
+        return curve(DoubleArray(samples) { AUDIBLE_MIN_HZ * exp(span * it / (samples - 1)) })
     }
 }
 
