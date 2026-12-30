@@ -126,7 +126,7 @@ private fun curveBands(
     return CurveBands(
         frequencies = frequencies,
         heardDb = heard,
-        gainLabels = heard.map { formatDecimal(it) },
+        gainLabels = heard.map { formatDb(it) },
         frequencyLabels = frequencyLabels,
         selected = profile.bands.indexOfFirst { it.id == selectedBandId }.coerceAtLeast(0),
     )
