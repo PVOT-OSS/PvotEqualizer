@@ -12,7 +12,9 @@ import org.prauga.equalizer.curve.UndoAction
  * @param heardDb What is heard at the selected band's frequency, which is where its handle sits
  * @param clippingDb How far the curve peaks above full scale; 0 when it does not
  * @param preset The preset the curve came from, until it is edited by hand
- * @param unsharedPlayback Music is playing but no app has shared a session to attach to
+ * @param musicPlaying Whether any app is playing music, shared or not; checked only while the
+ *   equalizer is on
+ * @param attachedApps The names of the apps whose sessions the engine is attached to
  * @param notificationsShown Whether the service's notification can be seen
  */
 data class EqualizerState(
@@ -25,7 +27,8 @@ data class EqualizerState(
     val presets: List<Preset>,
     val undo: UndoAction?,
     val outputRoute: OutputRoute,
-    val unsharedPlayback: Boolean,
+    val musicPlaying: Boolean,
+    val attachedApps: List<String>,
     val notificationsShown: Boolean,
     val previewPlaying: Boolean,
     val showIntro: Boolean,

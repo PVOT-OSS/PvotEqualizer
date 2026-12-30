@@ -30,6 +30,9 @@ sealed interface EqualizerEvent {
 
     data object DismissIntro : EqualizerEvent
 
+    /** Switches to the whole-output mode for an app that never shares its session. */
+    data object TryAllApps : EqualizerEvent
+
     /** The screen came back; the user may have changed notification settings meanwhile. */
     data object Resumed : EqualizerEvent
 }

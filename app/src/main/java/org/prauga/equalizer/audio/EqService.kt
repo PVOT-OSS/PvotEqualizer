@@ -42,16 +42,21 @@ class EqService : Service() {
 
     @Inject lateinit var equalizer: EqController
 
+    @Inject lateinit var labels: AppLabels
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var sessionReceiver: BroadcastReceiver? = null
 
     override fun onCreate() {
         super.onCreate()
         createChannel(this)
-        startForeground(NOTIFICATION_ID, buildNotification(engine.status.value))
+        val status = engine.status.value
+        startForeground(NOTIFICATION_ID, buildNotification(status, status.attachedPackages))
         registerSessionReceiver()
         scope.launch {
-            engine.status.collect { status -> updateNotification(status) }
+            engine.status.collect { status ->
+                updateNotification(status, labels.of(status.attachedPackages))
+            }
         }
     }
 
@@ -99,7 +104,7 @@ class EqService : Service() {
         sessionReceiver = receiver
     }
 
-    private fun buildNotification(status: EngineStatus): Notification {
+    private fun buildNotification(status: EngineStatus, apps: List<String>): Notification {
         val openApp =
             PendingIntent.getActivity(
                 this,
@@ -117,11 +122,11 @@ class EqService : Service() {
                 status.bypassed -> getString(R.string.engine_notification_bypassed)
                 status.global && status.sessions > 0 ->
                     getString(R.string.engine_notification_global)
-                status.attachedPackages.isEmpty() -> getString(R.string.engine_notification_waiting)
+                apps.isEmpty() -> getString(R.string.engine_notification_waiting)
                 else ->
                     getString(
                         R.string.engine_notification_connected,
-                        status.attachedPackages.joinToString(),
+                        apps.joinToString(),
                     )
             }
         val bypass =
@@ -158,12 +163,13 @@ class EqService : Service() {
             .build()
     }
 
-    private fun updateNotification(status: EngineStatus) {
+    private fun updateNotification(status: EngineStatus, apps: List<String>) {
         // Without the notification permission the service still runs; the notification is simply
         // not shown, so there is nothing to report.
         if (!NotificationAccess.granted(this)) return
         try {
-            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(status))
+            NotificationManagerCompat.from(this)
+                .notify(NOTIFICATION_ID, buildNotification(status, apps))
         } catch (error: SecurityException) {
             Timber.i(error, "notification permission revoked before posting")
         }

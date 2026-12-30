@@ -11,7 +11,9 @@
     <string name="eq_title">Equalizer</string>
     <string name="eq_power_off">Applies to apps that share their audio session with the system.</string>
     <string name="eq_power_waiting">No audio session yet. Start music in an app that shares its session.</string>
-    <string name="eq_power_unshared">Music is playing, but its app has not shared its audio session. Pause and play again to connect it.</string>
+    <string name="eq_power_unshared">Music is playing, but its app has not shared its audio session. Some apps share it when playback starts again; others never do.</string>
+    <string name="eq_power_connected_idle">Connected to %1$s. Nothing is playing right now.</string>
+    <string name="eq_try_all_apps">Try All apps</string>
     <string name="eq_power_connected">Equalizing %1$s</string>
     <string name="eq_power_failed">Engine unavailable. %1$s</string>
     <string name="eq_power_bypassed">Bypassed from the notification. Tap Resume there to hear the curve again.</string>

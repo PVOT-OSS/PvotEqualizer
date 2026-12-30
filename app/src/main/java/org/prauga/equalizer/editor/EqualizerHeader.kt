@@ -41,8 +41,9 @@ internal fun EqualizerHeader(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+            val status = status(state)
             Text(
-                text = statusText(state),
+                text = statusText(state, status),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = PvotSpacing.XS),
@@ -53,6 +54,13 @@ internal fun EqualizerHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (status == Status.UNSHARED) {
+                PvotButton(
+                    text = stringResource(R.string.eq_try_all_apps),
+                    onClick = { onEvent(EqualizerEvent.TryAllApps) },
+                    style = PvotButtonStyle.Text,
+                )
+            }
             PvotButton(
                 text =
                     stringResource(
@@ -91,20 +99,48 @@ internal fun NotificationsOffCard(modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun statusText(state: EqualizerState): String {
+/** What the engine is doing, worded so it never claims more than it can see. */
+private enum class Status {
+    FAILED,
+    OFF,
+    BYPASSED,
+    GLOBAL,
+    EQUALIZING,
+    CONNECTED_IDLE,
+    UNSHARED,
+    WAITING,
+}
+
+private fun status(state: EqualizerState): Status {
     val engine = state.engine
-    val failure = engine.failure
     return when {
-        failure != null ->
-            stringResource(R.string.eq_power_failed, stringResource(failure.messageRes))
-        !engine.enabled -> stringResource(R.string.eq_power_off)
-        engine.bypassed -> stringResource(R.string.eq_power_bypassed)
-        engine.global && engine.sessions > 0 -> stringResource(R.string.eq_power_global)
-        engine.attachedPackages.isNotEmpty() ->
-            stringResource(R.string.eq_power_connected, engine.attachedPackages.joinToString())
-        state.unsharedPlayback -> stringResource(R.string.eq_power_unshared)
-        else -> stringResource(R.string.eq_power_waiting)
+        engine.failure != null -> Status.FAILED
+        !engine.enabled -> Status.OFF
+        engine.bypassed -> Status.BYPASSED
+        engine.global && engine.sessions > 0 -> Status.GLOBAL
+        state.attachedApps.isNotEmpty() && state.musicPlaying -> Status.EQUALIZING
+        state.attachedApps.isNotEmpty() -> Status.CONNECTED_IDLE
+        state.musicPlaying -> Status.UNSHARED
+        else -> Status.WAITING
+    }
+}
+
+@Composable
+private fun statusText(state: EqualizerState, status: Status): String {
+    val apps = state.attachedApps.joinToString()
+    return when (status) {
+        Status.FAILED ->
+            stringResource(
+                R.string.eq_power_failed,
+                state.engine.failure?.let { stringResource(it.messageRes) }.orEmpty(),
+            )
+        Status.OFF -> stringResource(R.string.eq_power_off)
+        Status.BYPASSED -> stringResource(R.string.eq_power_bypassed)
+        Status.GLOBAL -> stringResource(R.string.eq_power_global)
+        Status.EQUALIZING -> stringResource(R.string.eq_power_connected, apps)
+        Status.CONNECTED_IDLE -> stringResource(R.string.eq_power_connected_idle, apps)
+        Status.UNSHARED -> stringResource(R.string.eq_power_unshared)
+        Status.WAITING -> stringResource(R.string.eq_power_waiting)
     }
 }
 

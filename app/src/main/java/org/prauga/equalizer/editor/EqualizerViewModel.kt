@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import org.prauga.equalizer.audio.AppLabels
 import org.prauga.equalizer.audio.EngineStatus
 import org.prauga.equalizer.audio.EqController
 import org.prauga.equalizer.audio.NotificationAccess
@@ -48,6 +49,7 @@ constructor(
     private val notifications: NotificationAccess,
     routes: OutputRouteSource,
     playback: PlaybackActivitySource,
+    labels: AppLabels,
 ) : ViewModel() {
 
     private val selectedBandId = MutableStateFlow<Int?>(null)
@@ -61,7 +63,8 @@ constructor(
     private val surroundings: Flow<Surroundings> =
         combine(
             routes.route(),
-            unsharedPlayback(playback),
+            musicPlaying(playback),
+            equalizer.status.map { it.attachedPackages }.distinctUntilChanged().map(labels::of),
             notificationsShown,
             preview.playing,
             ::Surroundings,
@@ -104,6 +107,7 @@ constructor(
             is EqualizerEvent.ApplyPreset -> curves.apply(CurveEdit.ApplyPreset(event.preset))
             EqualizerEvent.Undo -> curves.undo()
             EqualizerEvent.DismissIntro -> settings.markIntroSeen()
+            EqualizerEvent.TryAllApps -> settings.setGlobalMode(true)
             EqualizerEvent.Resumed -> refreshNotifications()
         }
     }
@@ -123,15 +127,16 @@ constructor(
     }
 
     /**
-     * Something audible may be playing while no app has announced a session. Polled only while the
-     * equalizer is on and attached to nothing, which is the only time it changes what to say.
+     * Whether music is playing at all, which no app has to tell us: it tells an app that never
+     * shared its session apart from silence, and a session we are attached to apart from one whose
+     * player has gone. Polled only while the equalizer is on.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun unsharedPlayback(playback: PlaybackActivitySource): Flow<Boolean> =
+    private fun musicPlaying(playback: PlaybackActivitySource): Flow<Boolean> =
         equalizer.status
-            .map { it.enabled && it.sessions == 0 }
+            .map { it.enabled && !it.bypassed && !it.global }
             .distinctUntilChanged()
-            .flatMapLatest { waiting -> if (waiting) playback.musicActive() else flowOf(false) }
+            .flatMapLatest { on -> if (on) playback.musicActive() else flowOf(false) }
 
     private fun build(
         editing: Editing,
@@ -154,7 +159,8 @@ constructor(
             presets = curve.presets,
             undo = editing.undo,
             outputRoute = surroundings.route,
-            unsharedPlayback = surroundings.unsharedPlayback,
+            musicPlaying = surroundings.musicPlaying,
+            attachedApps = surroundings.attachedApps,
             notificationsShown = surroundings.notificationsShown,
             previewPlaying = surroundings.previewPlaying,
             showIntro = !settings.introSeen,
@@ -175,7 +181,8 @@ constructor(
 
     private class Surroundings(
         val route: OutputRoute,
-        val unsharedPlayback: Boolean,
+        val musicPlaying: Boolean,
+        val attachedApps: List<String>,
         val notificationsShown: Boolean,
         val previewPlaying: Boolean,
     )
